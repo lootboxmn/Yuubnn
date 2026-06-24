@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <link rel="dns-prefetch" href="//www.gstatic.com">
+    <link rel="dns-prefetch" href="//cdn.midasbuy.com">
+    <link rel="dns-prefetch" href="//www.gameshop.mn">
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Loot Box - Final Build</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Space+Grotesk:wght@400;600;700&display=swap');
+
+        /* ─── DESIGN TOKENS ─── */
+        :root {
+            --c-bg:        #060610;
+            --c-surface:   #0e0e1c;
+            --c-card:      #12121f;
+            --c-border:    rgba(120,80,255,0.15);
+            --c-border-hi: rgba(120,80,255,0.4);
+            --neon-purple: #7c3aed;
+            --neon-cyan:   #06b6d4;
+            --neon-orange: #f97316;
+            --neon-pink:   #ec4899;
+            --glow-purple: rgba(124,58,237,0.35);
+            --glow-cyan:   rgba(6,182,212,0.3);
+            --glow-orange: rgba(249,115,22,0.4);
+        }
+
+        /* ─── GLOBAL ─── */
+        *, *::before, *::after { box-sizing: border-box; }
+        html { overflow-x: hidden; }
+
+        body {
+            background-color: var(--c-bg);
+            background-image:
+                radial-gradient(ellipse 80% 40% at 50% -10%, rgba(124,58,237,0.22) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 30% at 90% 80%, rgba(6,182,212,0.1) 0%, transparent 55%),
+                radial-gradient(ellipse 40% 25% at 5% 60%, rgba(249,115,22,0.07) 0%, transparent 50%);
+            color: white;
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            margin: 0;
+            padding-top: 65px;
+            min-height: 100vh;
+        }
+
+        /* Subtle animated grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(120,80,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(120,80,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            background: linear-gradient(160deg, rgba(6,6,16,0.98) 0%, rgba(14,14,28,0.98) 100%) !important;
+            border-bottom: 1px solid rgba(120,80,255,0.18) !important;
+            box-shadow: 0 1px 0 rgba(124,58,237,0.12), 0 8px 32px rgba(0,0,0,0.5) !important;
+        }
+        nav::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 10%; right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(124,58,237,0.5), rgba(6,182,212,0.3), transparent);
+        }
+
+        /* ─── GLASS ─── */
+        .glass {
+            background: rgba(124,58,237,0.06);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(120,80,255,0.18);
+        }
+
+        /* ─── BUTTONS ─── */
+        .btn-glass {
+            background: rgba(255,255,255,0.06) !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            border: 1px solid rgba(120,80,255,0.2) !important;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+            color: white !important;
+            transition: all 0.15s !important;
+        }
+        .btn-glass:active { transform: scale(0.96) !important; background: rgba(124,58,237,0.15) !important; }
+
+        .btn-press {
+            transition: transform 0.12s cubic-bezier(0.4,0,0.2,1), box-shadow 0.12s, filter 0.12s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-press:active {
+            transform: scale(0.90) !important;
+            filter: brightness(1.4) saturate(1.5) !important;
+            box-shadow: 0 0 28px var(--glow-orange), 0 2px 8px rgba(0,0,0,0.4) !important;
+        }
+        @keyframes btnColorPop {
+            0%   { filter: brightness(1); }
+            40%  { filter: brightness(1.6) saturate(1.7) hue-rotate(20deg); }
+            100% { filter: brightness(1); }
+        }
+        .btn-press.btn-popping { animation: btnColorPop 0.35s ease-out forwards; }
+        .btn-proceed-premium { background: white; color: black; font-weight: 900; border-radius: 1rem; padding: 1.2rem; width: 100%; box-shadow: 0 10px 25px rgba(255,255,255,0.1); transition: 0.2s; }
+        .btn-proceed-premium:active { transform: scale(0.97); }
+
+        /* ─── PROFILE MENU ─── */
+        .premium-menu-blur {
+            background: linear-gradient(160deg, rgba(8,8,20,0.98), rgba(14,14,30,0.98)) !important;
+            backdrop-filter: blur(30px) !important;
+            border: 1px solid rgba(120,80,255,0.2) !important;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(124,58,237,0.08) !important;
+        }
+
+        /* ─── BANNER ─── */
+        #heroContainer {
+            touch-action: pan-y; cursor: grab; user-select: none;
+            border: 1px solid rgba(120,80,255,0.2) !important;
+            box-shadow: 0 0 0 1px rgba(124,58,237,0.1), 0 16px 48px rgba(0,0,0,0.6), 0 0 40px rgba(124,58,237,0.12) !important;
+        }
+        #sliderTrack { display: flex; height: 100%; width: 100%; }
+        .banner-nav-btn { position:absolute; bottom:12px; width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.2); backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center; color:white; border:1px solid rgba(120,80,255,0.3); box-shadow:0 2px 8px rgba(0,0,0,0.3), 0 0 12px rgba(124,58,237,0.2); z-index:50; transition:0.2s; font-size:8px; }
+        .slide-counter { position:absolute; top:8px; right:12px; background:rgba(0,0,0,0.3); backdrop-filter:blur(4px); padding:2px 8px; border-radius:10px; font-size:8px; font-weight:700; color:rgba(255,255,255,0.6); z-index:40; }
+
+        /* ─── BANNER DOTS ─── */
+        .banner-dot { transition: all 0.3s !important; }
+
+        /* ─── ANIMATIONS ─── */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInDown { from { transform: translate(-50%,-100%); opacity:0; } to { transform: translate(-50%,0); opacity:1; } }
+        @keyframes slideOutUp { from { transform: translate(-50%,0); opacity:1; } to { transform: translate(-50%,-100%); opacity:0; } }
+        @keyframes slideInUp { from { transform:translateY(100%); opacity:0; } to { transform:translateY(0); opacity:1; } }
+        @keyframes promoPop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes neonPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(124,58,237,0.4); }
+            50% { box-shadow: 0 0 20px rgba(124,58,237,0.8), 0 0 40px rgba(6,182,212,0.3); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        /* ─── GAME CARDS ─── */
+        .game-card {
+            background: linear-gradient(145deg, #0e0e1e, #12121f);
+            border-radius: 1.2rem;
+            overflow: hidden;
+            border: 1px solid rgba(120,80,255,0.15);
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+        }
+        .game-card:active { transform: scale(0.97); }
+        .game-card:hover { border-color: rgba(120,80,255,0.35); box-shadow: 0 4px 20px rgba(0,0,0,0.5), 0 0 20px rgba(124,58,237,0.15); }
+        .card-action-btn {
+            position: absolute; bottom: 0; right: 0;
+            width: 34px; height: 30px;
+            background: linear-gradient(135deg, rgba(124,58,237,0.6), rgba(6,182,212,0.2));
+            backdrop-filter: blur(10px);
+            border-top-left-radius: 0.9rem;
+            display: flex; align-items: center; justify-content: center;
+            border-left: 1px solid rgba(120,80,255,0.25);
+            border-top: 1px solid rgba(120,80,255,0.25);
+            color: rgba(255,255,255,0.85); font-size: 8px;
+        }
+
+        /* ─── UC / PACKAGE CARDS ─── */
+        .uc-card {
+            position: relative; cursor: pointer;
+            transition: transform 0.18s cubic-bezier(0.4,0,0.2,1), box-shadow 0.18s, border-color 0.18s, background 0.18s;
+            border-radius: 16px; overflow: hidden;
+            background: linear-gradient(135deg, #0d0d1f 0%, #111126 60%, #0d0d1f 100%);
+            border: 1.5px solid rgba(120,80,255,0.12);
+            box-shadow: 0 2px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+            -webkit-tap-highlight-color: transparent;
+            display: flex; align-items: center;
+            padding: 12px 16px 12px 12px; gap: 12px; min-height: 58px;
+        }
+        .uc-card::before { display: none; }
+        .uc-card::after { display: none; }
+        .uc-card:active { transform: scale(0.975); }
+        .uc-card-inner { display: none; }
+        .uc-pill-icon {
+            width: 36px; height: 36px; flex-shrink: 0;
+            background: linear-gradient(135deg, #1a1a2e, #1e1e35);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; border: 1px solid rgba(120,80,255,0.18);
+        }
+        .uc-pill-icon img { width: 22px; height: 22px; object-fit: contain; mix-blend-mode: screen; }
+        .uc-pill-amt { flex: 1; font-size: 15px; font-weight: 800; color: rgba(255,255,255,0.92); letter-spacing: -0.2px; }
+        .uc-pill-price {
+            font-size: 15px; font-weight: 900; letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #34d399, #06b6d4);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        /* Selected card — purple neon glow */
+        .selected-card {
+            border-color: var(--neon-orange) !important;
+            background: #150d00 !important;
+            box-shadow: 0 0 0 2px rgba(249,115,22,0.3), 0 4px 28px rgba(249,115,22,0.25) !important;
+        }
+        .selected-card .uc-pill-amt { color: #fff; }
+        .selected-card .uc-pill-price {
+            background: linear-gradient(135deg, #34d399, #06b6d4);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .price-text { color: #34d399; font-weight: 900; }
+        .uc-card .badge, .uc-card .amt-text, .uc-card .price-tag { display: none; }
+
+        /* ─── TOAST ─── */
+        #customToast {
+            background: rgba(8,8,20,0.92);
+            backdrop-filter: blur(28px);
+            border: 1px solid rgba(120,80,255,0.2);
+            touch-action: none; z-index: 9999;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        #customToast.toast-error { background: linear-gradient(135deg, rgba(160,10,10,0.94), rgba(100,5,5,0.96)); border: 1px solid rgba(255,80,80,0.35); box-shadow: 0 8px 32px rgba(220,30,30,0.35) !important; }
+        #customToast.toast-success { background: rgba(8,8,20,0.92); border: 1px solid rgba(6,182,212,0.3); box-shadow: 0 8px 32px rgba(6,182,212,0.15) !important; }
+        .toast-enter { animation: slideInDown 0.4s forwards; }
+        .toast-exit { animation: slideOutUp 0.4s forwards; }
+
+        /* ─── PURCHASE BG ─── */
+        #ucPurchaseBg {
+            position: fixed; inset: 0; z-index: -1;
+            background-size: contain; background-position: top center; background-repeat: no-repeat;
+            opacity: 0; transition: opacity 0.2s ease; pointer-events: none;
+            filter: blur(6px) saturate(1.2); transform: scale(1.04);
+        }
+        #ucPurchaseBg::after {
+            content: ''; position: absolute; inset: 0; z-index: 1;
+            background: linear-gradient(180deg,
+                rgba(6,6,16,0.55) 0%, rgba(6,6,16,0.72) 30%,
+                rgba(6,6,16,0.9) 60%, rgba(6,6,16,0.97) 85%, #060610 100%);
+        }
+        #ucPurchaseView.bg-visible #ucPurchaseBg { opacity: 1; }
+
+        /* ─── STEP TAGS ─── */
+        .step-tag { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .step-num {
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+            color: white; width: 24px; height: 24px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 11px;
+            box-shadow: 0 0 14px rgba(124,58,237,0.5);
+        }
+        .step-title { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.75); letter-spacing: 0.3px; }
+
+        /* ─── PROMO MODAL ─── */
+        #promoModal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); }
+        .promo-card { position: relative; width: 90%; max-width: 380px; animation: promoPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+        .black-blur { background: rgba(0,0,0,0.7) !important; backdrop-filter: blur(16px); border: 1px solid rgba(120,80,255,0.12); }
+        input, textarea, select { font-size: 16px !important; }
+
+        /* ─── AUTH MODAL ─── */
+        #authModal {
+            position: fixed; inset: 0; z-index: 10006;
+            background: linear-gradient(160deg, #060610 0%, #0a0a1c 100%);
+            display: flex; flex-direction: column; animation: fadeIn 0.25s ease; overflow-y: auto;
+        }
+        #accDetailModal.hidden { display: none !important; }
+        #accDetailModal:not(.hidden) { display: flex !important; }
+
+        /* ─── AUTH TABS ─── */
+        .auth-tab { flex: 1; padding: 12px; font-size: 14px; font-weight: 800; border: none; cursor: pointer; transition: all 0.2s; border-radius: 12px; box-sizing: border-box; text-align: center; min-width: 0; }
+        .auth-tab.active {
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+            color: white;
+            box-shadow: 0 0 20px rgba(124,58,237,0.45);
+        }
+        .auth-tab.inactive { background: transparent; color: rgba(255,255,255,0.4); }
+
+        /* ─── INPUT FIELDS ─── */
+        input[type="email"], input[type="password"], input[type="text"], input[type="tel"] {
+            background: rgba(124,58,237,0.06) !important;
+            border: 1px solid rgba(120,80,255,0.18) !important;
+            color: white !important;
+            transition: border-color 0.2s, box-shadow 0.2s !important;
+        }
+        input:focus { border-color: rgba(124,58,237,0.5) !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.12) !important; outline: none !important; }
+
+        /* ─── "SECTION TITLE" accent bar ─── */
+        .section-accent { display: inline-block; width: 3px; height: 14px; border-radius: 2px; flex-shrink: 0;
+            background: linear-gradient(180deg, var(--neon-purple), var(--neon-cyan)); }
+
+        /* ─── FOOTER ─── */
+        footer { border-top: 1px solid rgba(120,80,255,0.15) !important; }
+        footer a { transition: color 0.2s, box-shadow 0.2s; }
+        footer a:hover { box-shadow: 0 0 18px rgba(124,58,237,0.4) !important; }
+
+        /* ─── PAYMENT BLOCK ─── */
+        .selected-payment { border-color: rgba(124,58,237,0.5) !important; box-shadow: 0 0 0 1px rgba(124,58,237,0.2), 0 0 20px rgba(124,58,237,0.15) !important; }
+
+        /* ─── PURCHASE HEADER BAR ─── */
+        #ucPurchaseView > div[style*="sticky"] {
+            background: linear-gradient(160deg, rgba(6,6,16,0.98) 0%, rgba(10,10,24,0.98) 100%) !important;
+            border-bottom: 1px solid rgba(120,80,255,0.15) !important;
+        }
+    </style>
+    <link rel="preload" as="image" href="https://play-lh.googleusercontent.com/bqliWUqt7QfpSC4EybIXMT_QZclpYN9ANItoMTXltshu8v0HTnFdfU_pboHzz7Zs7pqX1AfLE7eFVU8S0aSI">
+    <link rel="preload" as="image" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjGrXZQoyfip2gmYpnC8pMPGdQ4JkBiRd9EBbQ3saBuQ&s=10">
+    <link rel="preload" as="image" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5jg0cv5Tz_MMNDEsuLUem2CYT5gHMmbau0gav03gVBwLOh3i7dLHRQajr&s=10">
+    <link rel="preload" as="image" href="https://cdn.midasbuy.com/images/level1.cb11b2cd.png">
+    <link rel="preload" as="image" href="https://cdn.midasbuy.com/images/level2.f2b27a84.png">
+    <link rel="preload" as="image" href="https://cdn.midasbuy.com/images/level3.6e2a3de7.png">
+    <link rel="preload" as="image" href="https://cdn.midasbuy.com/images/level4.5662a174.png">
+    <link rel="preload" as="image" href="https://www.gameshop.mn/uc.png">
+    <link rel="preload" as="image" href="https://www.gameshop.mn/78.webp">
+    <link rel="preload" as="image" href="https://www.gameshop.mn/156.webp">
+</head>
+<body class="p-4 md:p-10 max-w-7xl mx-auto" style="min-height:100vh;">
+
+    <!-- Full Screen Auth Modal -->
+    <div id="authModal" class="hidden">
+        <div style="padding: 20px; max-width: 420px; width: 100%; margin: auto;">
+            <!-- Header -->
+            <div style="display:flex; align-items:center; margin-bottom:32px; padding-top:12px;">
+                <button onclick="document.getElementById('authModal').classList.add('hidden')" style="background:rgba(255,255,255,0.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.13);box-shadow:0 2px 10px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.08);color:white;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">✕</button>
+                <div style="flex:1;"></div>
+                <div style="width:40px;"></div>
+            </div>
+            <!-- Tabs -->
+            <div id="authTabs" style="display:flex;gap:8px;background:rgba(255,255,255,0.05);border-radius:14px;padding:4px;margin-bottom:28px;">
+                <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Нэвтрэх</button>
+                <button class="auth-tab inactive" id="tabSignup" onclick="switchAuthTab('signup')">Бүртгүүлэх</button>
+            </div>
+            <!-- Login Form -->
+            <div id="authLoginForm">
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <input type="email" id="authLoginEmail" placeholder="Gmail хаяг" oninput="document.getElementById('loginError').style.display='none'" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <div style="position:relative;width:100%;box-sizing:border-box;">
+                    <input type="password" id="authLoginPass" placeholder="Нууц үг" oninput="document.getElementById('loginError').style.display='none'" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 48px 16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('authLoginPass');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;color:rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button>
+                </div>
+                    <div style="text-align:right;"><button onclick="switchAuthTab('forgot')" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:12px;cursor:pointer;">Нууц үгээ мартсан уу?</button></div>
+                    <div id="loginError" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#f87171;"></div>
+                    <button onclick="handleAuthLogin()" style="background:linear-gradient(135deg,#7c3aed,#06b6d4);border:none;color:white;padding:16px;border-radius:14px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 0 24px rgba(124,58,237,0.45);width:100%;">Нэвтрэх</button>
+                    <div style="display:flex;align-items:center;gap:12px;margin:4px 0;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div><span style="color:rgba(255,255,255,0.2);font-size:11px;font-weight:700;">ЭСВЭЛ</span><div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div></div>
+                    <button onclick="handleGoogleLogin()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:white;padding:14px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;"><img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" style="width:18px;height:18px;">Google-ээр нэвтрэх</button>
+                </div>
+            </div>
+            <!-- Signup Form -->
+            <div id="authSignupForm" class="hidden">
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <input type="email" id="authSignupEmail" placeholder="Gmail хаяг" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <div style="position:relative;width:100%;box-sizing:border-box;">
+                    <input type="password" id="authSignupPass" placeholder="Нууц үг" oninput="document.getElementById('signupError').style.display='none';document.getElementById('signupSuccess').style.display='none'" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 48px 16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('authSignupPass');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;color:rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button>
+                </div>
+                    <div style="position:relative;width:100%;box-sizing:border-box;">
+                    <input type="password" id="authSignupConfirm" placeholder="Нууц үг давтах" oninput="document.getElementById('signupError').style.display='none'" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 48px 16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('authSignupConfirm');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;color:rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button>
+                </div>
+                    <div id="signupError" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#f87171;"></div>
+                    <div id="signupSuccess" style="display:none;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#4ade80;"></div>
+                    <button onclick="handleAuthSignup()" style="background:linear-gradient(135deg,#7c3aed,#06b6d4);border:none;color:white;padding:16px;border-radius:14px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 0 24px rgba(124,58,237,0.45);width:100%;">Бүртгэл үүсгэх</button>
+                    <div style="display:flex;align-items:center;gap:12px;margin:4px 0;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div><span style="color:rgba(255,255,255,0.2);font-size:11px;font-weight:700;">ЭСВЭЛ</span><div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div></div>
+                    <button onclick="handleGoogleLogin()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:white;padding:14px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;"><img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" style="width:18px;height:18px;">Google-ээр нэвтрэх</button>
+                </div>
+            </div>
+            <!-- Forgot Password -->
+            <div id="authForgotForm" class="hidden">
+                <p style="color:rgba(255,255,255,0.5);font-size:13px;text-align:center;margin-bottom:20px;">Нууц үг сэргээх Gmail-ээ оруулна уу.</p>
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <input type="email" id="authForgotEmail" placeholder="Gmail хаяг" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 18px;color:white;font-size:16px;outline:none;width:100%;box-sizing:border-box;">
+                    <button onclick="handleAuthForgot()" style="background:linear-gradient(135deg,#7c3aed,#06b6d4);border:none;color:white;padding:16px;border-radius:14px;font-size:15px;font-weight:900;cursor:pointer;width:100%;">Илгээх</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promo Popup Modal -->
+    <div id="promoModal" >
+        <div class="promo-card">
+            <button onclick="closePromo()" class="absolute -top-12 right-0 w-10 h-10 flex items-center justify-center bg-white/10 rounded-full text-white hover:bg-white/20 active:scale-75 shadow-2xl transition-all"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <img src="https://app.gopluslabs.io//haibao.png" class="w-full rounded-[2.5rem] shadow-2xl border border-white/10">
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="customToast" class="hidden fixed left-1/2 -translate-x-1/2 w-[90%] max-w-[360px] py-4 px-4 rounded-2xl shadow-2xl flex items-center gap-3" style="top: 80px;">
+        <div id="toastIconBox" class="w-10 h-10 rounded-full flex items-center justify-content shrink-0 border" style="display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i id="toastIcon" class="fa-solid"></i></div>
+        <span id="toastText" class="text-white font-bold text-sm" style="flex:1;">Мэдээлэл</span>
+        <button onclick="dismissToast()" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:12px;"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Header Navigation (Narrow) -->
+    <nav style="display:flex;align-items:center;justify-content:space-between;position:fixed;top:0;left:0;right:0;z-index:10005;background:linear-gradient(160deg,rgba(6,6,16,0.98) 0%,rgba(14,14,28,0.98) 100%);backdrop-filter:blur(24px);border-bottom:1px solid rgba(120,80,255,0.18);box-shadow:0 1px 0 rgba(124,58,237,0.1),0 8px 32px rgba(0,0,0,0.5);padding:0 12px;height:65px;min-height:65px;max-height:65px;overflow:visible;">
+        <!-- Зүүн -->
+        <div style="width:48px;display:flex;align-items:center;">
+            <div id="backBtnContainer" class="hidden"></div>
+        </div>
+        <!-- Дунд: лого -->
+        <div style="flex:1;display:flex;justify-content:center;align-items:center;">
+            <div onclick="backToMainMenu()" style="display:flex;align-items:center;cursor:pointer;">
+                <img src="https://mir-s3-cdn-cf.behance.net/projects/404/8f7742139369793.Y3JvcCwxMzEwLDEwMjUsNDUsMA.png" style="height:36px;object-fit:contain;">
+            </div>
+        </div>
+        <!-- Баруун: нэвтрэх товч -->
+        <div style="min-width:48px;display:flex;justify-content:flex-end;align-items:center;">
+            <div id="navAuthSection">
+<button id="profileBtn" onclick="toggleMenu(event)" class="btn-press" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);border:1.5px solid rgba(124,58,237,0.4);box-shadow:0 2px 12px rgba(124,58,237,0.5),0 0 20px rgba(124,58,237,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0;position:relative;">
+                    <img id="profileImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;border-radius:50%;">
+                    <svg id="profileDefaultIcon" width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="18" cy="13" r="7" fill="white"/>
+                        <path d="M2 36 Q2 21 18 21 Q34 21 34 36 Z" fill="white"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="relative">
+        <div id="profileMenu" class="hidden absolute right-0 mt-3 w-72 premium-menu-blur rounded-2xl p-6 z-[1001] shadow-2xl fade-in text-left text-white">
+                <button onclick="document.getElementById('profileMenu').classList.add('hidden')" class="mb-4 transition block text-left" style="background:rgba(255,255,255,0.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.13);box-shadow:0 2px 8px rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.08);color:rgba(255,255,255,0.7);width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                
+                <!-- 1. INITIAL VIEW -->
+                <div id="step-initial" class="space-y-4">
+                    <button onclick="showStep('step-login')" class="w-full bg-white/10 text-white py-3 rounded-xl text-sm font-bold hover:bg-white/20 active:scale-95 transition">Нэвтрэх</button>
+                    <button onclick="showStep('step-signup-form')" class="w-full bg-white text-black py-3 rounded-xl text-sm font-black active:scale-95 transition">Бүртгүүлэх</button>
+                    <div class="relative flex py-2 items-center"><div class="flex-grow border-t border-white/10"></div><span class="flex-shrink mx-4 text-white/20 text-[9px] font-bold uppercase tracking-widest">Эсвэл</span><div class="flex-grow border-t border-white/10"></div></div>
+                    <button onclick="handleGoogleLogin()" class="w-full bg-white/5 border border-white/10 text-white py-2.5 rounded-xl flex items-center justify-center space-x-2 hover:bg-white/10 transition active:scale-95"><img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" class="w-4 h-4 mr-2"><span class="text-sm font-bold">Google-ээр нэвтрэх</span></button>
+                </div>
+
+                <!-- 2. LOGIN -->
+                <div id="step-login" class="hidden space-y-3">
+                    <input type="email" id="loginEmail" placeholder="Gmail хаяг" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white">
+                    <div style="position:relative;"><input type="password" id="loginPassword" placeholder="Нууц үг" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white" style="padding-right:42px;"><button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('loginPassword');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.4);display:flex;align-items:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button></div>
+                    <div class="text-right"><button onclick="showStep('step-forgot-password')" class="text-[10px] text-white/40 hover:text-white transition">Нууц үгээ мартсан уу?</button></div>
+                    <button onclick="handleRealLogin()" class="w-full bg-white text-black py-3 rounded-xl text-sm font-black active:scale-95 transition">Нэвтрэх</button>
+                    <div class="relative flex py-4 items-center"><div class="flex-grow border-t border-white/10"></div><span class="flex-shrink mx-4 text-white/10 text-[9px] font-bold uppercase tracking-widest">Эсвэл</span><div class="flex-grow border-t border-white/10"></div></div>
+                    <button onclick="handleGoogleLogin()" class="w-full bg-white/5 border border-white/10 text-white py-2.5 rounded-xl flex items-center justify-center space-x-2 active:scale-95 transition"><img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" class="w-4 h-4 mr-2"><span class="text-sm font-bold">Google-ээр нэвтрэх</span></button>
+                </div>
+
+                <!-- 3. FORGOT PASSWORD -->
+                <div id="step-forgot-password" class="hidden space-y-3">
+                    <p class="text-[11px] text-white/60 mb-2 leading-relaxed text-center">Нууц үг сэргээх Gmail-ээ оруулна уу.</p>
+                    <input type="email" id="forgotEmailInput" placeholder="Gmail" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white">
+                    <button onclick="handleForgotPassword()" class="w-full bg-white text-black py-3 rounded-xl text-sm font-black transition active:scale-95">Илгээх</button>
+                </div>
+
+                <!-- 4. SIGNUP -->
+                <div id="step-signup-form" class="hidden space-y-3">
+                    <input type="email" id="signupEmailInput" placeholder="Gmail хаяг" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white">
+                    <div style="position:relative;"><input type="password" id="signupPassInput" placeholder="Нууц үг (8+ тэмдэгт)" oninput="checkSignupValid()" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white" style="padding-right:42px;"><button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('signupPassInput');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.4);display:flex;align-items:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button></div>
+                    <div style="position:relative;"><input type="password" id="signupPassConfirm" placeholder="Нууц үг давтах" oninput="checkSignupValid()" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none text-white" style="padding-right:42px;"><button type="button" onmousedown="event.preventDefault()" onclick="const i=document.getElementById('signupPassConfirm');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.4);display:flex;align-items:center;padding:4px;"><i class="fa-solid fa-eye-slash"></i></button></div>
+                    <!-- Нууц үгний байдал харуулах -->
+                    <div id="signupPassHint" style="font-size:11px;color:rgba(255,255,255,0.3);padding:0 2px;min-height:16px;transition:color 0.2s;"></div>
+                    <button id="signupSubmitBtn" onclick="handleRealSignup()" disabled style="width:100%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.3);padding:13px;border-radius:14px;font-size:14px;font-weight:900;cursor:not-allowed;transition:all 0.25s;pointer-events:none;">Бүртгэл үүсгэх</button>
+                    <script>
+                    function checkSignupValid() {
+                        const p = document.getElementById('signupPassInput').value;
+                        const c = document.getElementById('signupPassConfirm').value;
+                        const btn = document.getElementById('signupSubmitBtn');
+                        const hint = document.getElementById('signupPassHint');
+                        const len = p.length;
+                        if (len === 0) {
+                            hint.textContent = '';
+                            hint.style.color = 'rgba(255,255,255,0.3)';
+                        } else if (len < 8) {
+                            hint.textContent = '⚠ Нууц үг хэт богино — ' + len + '/8 тэмдэгт';
+                            hint.style.color = '#f87171';
+                        } else if (c.length > 0 && p !== c) {
+                            hint.textContent = '✗ Нууц үг таарахгүй байна';
+                            hint.style.color = '#f87171';
+                        } else if (len >= 8 && p === c && c.length > 0) {
+                            hint.textContent = '✓ Нууц үг зөв';
+                            hint.style.color = '#34d399';
+                        } else if (len >= 8) {
+                            hint.textContent = '✓ Нууц үгний урт хангалттай';
+                            hint.style.color = '#f59e0b';
+                        }
+                        const valid = len >= 8 && p === c && c.length > 0;
+                        if (valid) {
+                            btn.disabled = false;
+                            btn.style.background = 'linear-gradient(135deg,#f59e0b,#f97316)';
+                            btn.style.border = 'none';
+                            btn.style.color = 'white';
+                            btn.style.cursor = 'pointer';
+                            btn.style.pointerEvents = 'auto';
+                            btn.style.boxShadow = '0 0 20px rgba(245,158,11,0.35)';
+                        } else {
+                            btn.disabled = true;
+                            btn.style.background = 'rgba(255,255,255,0.07)';
+                            btn.style.border = '1px solid rgba(255,255,255,0.1)';
+                            btn.style.color = 'rgba(255,255,255,0.3)';
+                            btn.style.cursor = 'not-allowed';
+                            btn.style.pointerEvents = 'none';
+                            btn.style.boxShadow = 'none';
+                        }
+                    }
+                    </script>
+                    <div class="relative flex py-4 items-center"><div class="flex-grow border-t border-white/10"></div><span class="flex-shrink mx-4 text-white/10 text-[9px] font-bold uppercase tracking-widest">Эсвэл</span><div class="flex-grow border-t border-white/10"></div></div>
+                    <button onclick="handleGoogleLogin()" class="w-full bg-white/5 border border-white/10 text-white py-2.5 rounded-xl flex items-center justify-center space-x-2 active:scale-95 transition"><img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" class="w-4 h-4 mr-2"><span class="text-sm font-bold">Google-ээр нэвтрэх</span></button>
+                </div>
+
+                <!-- 5. LOGGED IN -->
+                <div id="step-logged-in" class="hidden" style="padding:0;">
+                    <!-- Avatar хэсэг — дарахад зураг солих -->
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:20px;padding:20px 16px 16px;">
+                        <div style="position:relative;cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">
+                            <div id="profileAvatarCircle" style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 24px rgba(124,58,237,0.45);overflow:hidden;position:relative;border:1.5px solid rgba(120,80,255,0.3);">
+                                <img id="profileAvatarImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;border-radius:50%;">
+                                <svg id="profileAvatarIcon" width="52" height="52" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="18" cy="13" r="7" fill="white"/>
+                                    <path d="M2 36 Q2 21 18 21 Q34 21 34 36 Z" fill="white"/>
+                                </svg>
+                            </div>
+                            <!-- Camera overlay -->
+                            <div style="position:absolute;bottom:0;right:0;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;border:2px solid #060610;box-shadow:0 2px 8px rgba(124,58,237,0.4);">
+                                <i class="fa-solid fa-camera" style="font-size:9px;color:white;"></i>
+                            </div>
+                        </div>
+                        <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarChange(event)">
+                        <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:0;">Зургаа солих</p>
+                    </div>
+                    <!-- Хувийн мэдээлэл -->
+                    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;overflow:hidden;margin-bottom:12px;">
+                        <div style="padding:13px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:12px;">
+                            <div style="width:32px;height:32px;border-radius:9px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-envelope" style="font-size:12px;color:#f59e0b;"></i></div>
+                            <div style="flex:1;overflow:hidden;">
+                                <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:0 0 2px;font-weight:600;">Имэйл</p>
+                                <p id="profileInfoEmail" style="font-size:12px;color:white;margin:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></p>
+                            </div>
+                        </div>
+                        <div style="padding:13px 16px;display:flex;align-items:center;gap:12px;">
+                            <div style="width:32px;height:32px;border-radius:9px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-phone" style="font-size:12px;color:#34d399;"></i></div>
+                            <div style="flex:1;">
+                                <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:0 0 2px;font-weight:600;">Утасны дугаар</p>
+                                <p id="profileInfoPhone" style="font-size:12px;color:rgba(255,255,255,0.4);margin:0;font-weight:700;"><button onclick="" style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.25);color:#34d399;font-size:10px;font-weight:800;padding:3px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-plus" style="font-size:9px;"></i>Нэмэх</button></p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Гарах товч -->
+                    <button onclick="handleRealLogout()" style="width:100%;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#f87171;padding:13px;border-radius:14px;font-size:12px;font-weight:800;letter-spacing:0.3px;cursor:pointer;transition:0.2s;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="fa-solid fa-arrow-right-from-bracket" style="font-size:12px;"></i>Гарах</button>
+                </div>
+                <!-- 6. SUCCESS -->
+                <div id="step-success" class="hidden text-center py-4"><div class="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-500/30"><i class="fa-solid fa-check text-green-500 text-xl"></i></div><p class="text-xs font-bold text-white mb-6">Бүртгэл амжилттай.</p><button onclick="showStep('step-login')" class="w-full bg-white text-black py-3 rounded-xl text-sm font-black active:scale-95 transition">Нэвтрэх</button></div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="mainContent">
+        <!-- Banner Slider -->
+        <div id="heroContainer" style="margin-top:60px;position:relative;width:100%;border-radius:1.4rem;overflow:hidden;margin-bottom:1rem;box-shadow:0 0 0 1px rgba(124,58,237,0.2),0 20px 48px rgba(0,0,0,0.6),0 0 40px rgba(124,58,237,0.1);background:#000;height:180px;">
+            <div id="sliderTrack" style="display:flex;height:100%;width:100%;transition:transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94);">
+                <div style="flex:0 0 100%;height:100%;overflow:hidden;"><img src="https://xboxwire.thesourcemediaassets.com/sites/2/2026/03/Wire_Hero_Image_9th-Anniversary_Main-Key-Visual-a7bd25b008dd493715fa.jpg" style="width:100%;height:100%;object-fit:cover;object-position:center;display:block;" loading="eager"></div>
+                <div style="flex:0 0 100%;height:100%;overflow:hidden;"><img src="https://wallpaperaccess.com/full/320682.jpg" style="width:100%;height:100%;object-fit:cover;object-position:center;display:block;" loading="eager"></div>
+                <div style="flex:0 0 100%;height:100%;overflow:hidden;"><img src="https://webstatic.mobicom.mn/content/mcommerce/uploads/mobicom_mn_5d51cbf372.jpg" style="width:100%;height:100%;object-fit:cover;object-position:center;display:block;" loading="eager"></div>
+            </div>
+        </div>
+        <!-- Banner dots -->
+        <div id="bannerDots" style="display:flex;justify-content:center;align-items:center;gap:6px;margin-top:-2px;margin-bottom:4px;">
+            <div class="banner-dot" style="width:20px;height:4px;border-radius:2px;background:linear-gradient(90deg,#7c3aed,#06b6d4);transition:all 0.3s;box-shadow:0 0 8px rgba(124,58,237,0.6);"></div>
+            <div class="banner-dot" style="width:6px;height:4px;border-radius:2px;background:rgba(120,80,255,0.3);transition:all 0.3s;"></div>
+            <div class="banner-dot" style="width:6px;height:4px;border-radius:2px;background:rgba(120,80,255,0.3);transition:all 0.3s;"></div>
+        </div>
+
+        <div id="mainGamesView" class="fade-in text-left">
+            <div class="flex items-center justify-between mb-4 px-1"><h3 class="font-bold" style="display:flex;align-items:center;gap:6px;font-size:13px;"><span style="display:inline-block;width:3px;height:14px;background:linear-gradient(180deg,#7c3aed,#06b6d4);border-radius:2px;flex-shrink:0;box-shadow:0 0 8px rgba(124,58,237,0.5);"></span><span style="color:white;letter-spacing:0.3px;">Тоглоомууд</span></h3><button onclick="showAllGames()" style="background:rgba(124,58,237,0.1);border:1px solid rgba(120,80,255,0.25);color:rgba(255,255,255,0.7);padding:5px 12px;border-radius:50px;font-size:9px;font-weight:800;letter-spacing:0.6px;cursor:pointer;transition:all 0.2s;">Бүгдийг харах <i class="fa-solid fa-arrow-right" style="font-size:9px;margin-left:2px;"></i></button></div>
+            <div style="display:flex;gap:14px;overflow-x:auto;padding-bottom:24px;margin-bottom:16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:0;margin-right:0;padding-left:0px;padding-right:0;" class="text-white" id="gamesCarousel">
+                <style>#gamesCarousel::-webkit-scrollbar{display:none;}</style>
+                <div onclick="openPubgUC()" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="min-width:150px;max-width:150px;scroll-snap-align:start;flex-shrink:0;"><img src="https://play-lh.googleusercontent.com/bqliWUqt7QfpSC4EybIXMT_QZclpYN9ANItoMTXltshu8v0HTnFdfU_pboHzz7Zs7pqX1AfLE7eFVU8S0aSI" class="aspect-square object-cover" loading="eager" fetchpriority="high"><div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">PUBG MOBILE</h4></div><div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div></div>
+                <div onclick="openMlbbMenu()" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="min-width:150px;max-width:150px;scroll-snap-align:start;flex-shrink:0;"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjGrXZQoyfip2gmYpnC8pMPGdQ4JkBiRd9EBbQ3saBuQ&s=10" class="aspect-square object-cover" loading="eager" fetchpriority="high"><div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">MOBILE LEGENDS</h4></div><div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div></div>
+                <div onclick="triggerToast('Удахгүй нэмэгдэнэ...')" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="min-width:150px;max-width:150px;scroll-snap-align:start;flex-shrink:0;opacity:0.5;"><img src="https://m.media-amazon.com/images/I/21aoUPG3svL.png" class="aspect-square object-cover" loading="lazy"><div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">ROBLOX</h4></div><div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div></div>
+                <div onclick="triggerToast('Удахгүй нэмэгдэнэ...')" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="min-width:150px;max-width:150px;scroll-snap-align:start;flex-shrink:0;opacity:0.5;"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQdSS2Pdvw-ySJnn6qsvLf32VgQJU0B8cT3_G3qnGYHw&s=10" class="aspect-square object-cover" loading="lazy"><div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">STANDOFF 2</h4></div><div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div></div>
+            </div>
+        </div>
+
+        <div id="ucPurchaseView" class="hidden fade-in mb-24 text-left" style="position:relative;padding-top:0px;">
+            <div id="ucPurchaseBg"></div>
+            <div style="position:sticky;top:65px;z-index:900;background:linear-gradient(160deg,#0d0d0d 0%,#111111 100%);border-bottom:1px solid rgba(255,255,255,0.06);margin:0 -16px 24px;padding:10px 16px;display:flex;align-items:center;gap:12px;">
+                <button onclick="backToMainMenu()" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.13);box-shadow:0 2px 10px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:white;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent;transition:0.2s;"><i class="fa-solid fa-chevron-left" style="font-size:11px;"></i></button>
+                <h2 id="purchaseTitle" class="font-black text-white text-sm" style="margin:0;flex:1;text-align:center;padding-right:36px;text-transform:none;"></h2>
+            </div>
+            <div id="accountInfoStep" class="hidden" style="padding-top:64px;"><div class="step-tag"><div class="step-num">1</div><div class="step-title">Мэдээллээ оруулна уу</div></div><div id="topIdInputs" class="mb-10 space-y-3 text-left"></div></div>
+            <div id="packageStep" style="scroll-margin-top:160px;padding-top:64px;"><div class="step-tag"><div class="step-num" id="pNum">1</div><div class="step-title">Багц сонголт</div></div><div id="itemsGrid" class="flex flex-col gap-2 mb-4"></div>
+            </div>
+            <div id="contactStep"><div class="step-tag"><div class="step-num" id="cNum">2</div><div class="step-title">Холбоо барих мэдээлэл</div></div><div class="mb-10 space-y-3"><div id="eBox" class="bg-[#161616] p-4 rounded-xl border border-white/10 transition-all text-left" style="border-radius:14px;background:linear-gradient(135deg,#111111,#131313);box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);"><label class="text-[9px] text-white/40 uppercase block mb-1">Gmail хаяг</label><input type="email" id="contactEmail" placeholder="example@gmail.com" class="w-full bg-transparent outline-none font-bold text-sm"></div><div id="pBox" class="bg-[#161616] p-4 rounded-xl border border-white/10 transition-all text-left" style="border-radius:14px;background:linear-gradient(135deg,#111111,#131313);box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);"><label class="text-[9px] text-white/40 uppercase block mb-1">Утас</label><input type="tel" id="contactPhone" placeholder="99112233" class="w-full bg-transparent outline-none font-bold text-sm"></div></div></div>
+            <div id="paymentStep">
+                <div class="step-tag"><div class="step-num" id="payNum">3</div><div class="step-title">Төлбөрийн сонголт</div></div>
+                <div style="background:#131313;border-radius:16px;padding:4px 0;margin-bottom:16px;border:1px solid rgba(255,255,255,0.07);">
+                    <div style="display:flex;align-items:center;gap:14px;padding:16px 16px;cursor:pointer;" onclick="this.parentElement.classList.toggle('selected-payment')">
+<img src="https://www.qpay.mn/q.png" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="width:44px;height:44px;object-fit:contain;border-radius:10px;flex-shrink:0;">
+                        <div style="display:none;width:44px;height:44px;background:linear-gradient(135deg,#1a1a1a,#222222);border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:white;">Q</div>
+                        <span style="font-size:16px;font-weight:800;color:white;flex:1;">QPay</span>
+                        <div style="width:44px;height:36px;border:2px solid rgba(255,255,255,0.25);border-radius:22px;display:flex;align-items:center;justify-content:center;">
+                            <span style="font-size:16px;color:white;">→</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <footer class="border-t pt-16 pb-12 text-center text-gray-500" style="border-color:rgba(120,80,255,0.15);">
+        <h3 class="text-sm font-black text-white mb-8 text-center" style="text-transform:none;letter-spacing:0.5px;">Холбоо барих</h3>
+        <div class="flex justify-center space-x-6 mb-8">
+            <a href="https://www.instagram.com/lootboxmn" target="_blank" class="w-12 h-12 rounded-2xl flex items-center justify-center transition" style="background:rgba(124,58,237,0.08);border:1px solid rgba(120,80,255,0.22);color:rgba(255,255,255,0.6);"><i class="fa-brands fa-instagram text-2xl"></i></a>
+            <a href="https://www.facebook.com/share/1626KmKyGj" target="_blank" class="w-12 h-12 rounded-2xl flex items-center justify-center transition" style="background:rgba(124,58,237,0.08);border:1px solid rgba(120,80,255,0.22);color:rgba(255,255,255,0.6);"><i class="fa-brands fa-facebook text-2xl"></i></a>
+        </div>
+        <p class="mt-4 text-[9px] uppercase tracking-widest text-center" style="color:rgba(120,80,255,0.4);">&copy; 2026 LootBox</p>
+    </footer>
+
+    <!-- PUBG Sub-menu Modal -->
+    <div id="pubgSubMenu" class="hidden" style="position:fixed;inset:0;z-index:9999;background:#060610;overflow-y:auto;">
+
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Barlow+Condensed:wght@700;800;900&display=swap');
+
+            #pubgSubMenu {
+                background: linear-gradient(160deg, #060610 0%, #0e0e1c 100%);
+            }
+
+            /* Animated background particles */
+            #pubgSubMenu::before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background:
+                    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124,58,237,0.18) 0%, transparent 60%),
+                    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(6,182,212,0.1) 0%, transparent 50%);
+                pointer-events: none;
+                z-index: 0;
+            }
+
+            .pubg-hero-wrap {
+                position: relative;
+                width: 100%;
+                aspect-ratio: 18/9;
+                overflow: hidden;
+            }
+
+            .pubg-hero-img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: center 20%;
+                display: block;
+                filter: brightness(0.55) saturate(1.4) contrast(1.1);
+                transform: scale(1.0);
+            }
+
+            #pubgSubMenu:not(.hidden) .pubg-hero-img {
+                transform: scale(1.0);
+            }
+
+            .pubg-hero-overlay {
+                position: absolute;
+                inset: 0;
+                background:
+                    linear-gradient(180deg, rgba(6,8,18,0.2) 0%, rgba(6,8,18,0.15) 40%, rgba(6,8,18,0.98) 100%),
+                    linear-gradient(90deg, rgba(6,8,18,0.6) 0%, transparent 60%);
+            }
+
+            .pubg-hero-scanline {
+                position: absolute;
+                inset: 0;
+                background: repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0,0,0,0.03) 2px,
+                    rgba(0,0,0,0.03) 4px
+                );
+                pointer-events: none;
+            }
+
+            .pubg-back-btn {
+                position: absolute; top: 14px; left: 14px; z-index: 20;
+                width: 38px; height: 38px; border-radius: 10px;
+                background: rgba(6,6,16,0.8); backdrop-filter: blur(16px);
+                border: 1px solid rgba(124,58,237,0.35);
+                display: flex; align-items: center; justify-content: center;
+                color: #a78bfa; cursor: pointer; transition: all 0.2s;
+            }
+            .pubg-back-btn:active { transform: scale(0.92); background: rgba(124,58,237,0.2); }
+
+            .pubg-live-badge {
+                position: absolute; top: 14px; right: 14px; z-index: 20;
+                display: flex; align-items: center; gap: 5px;
+                background: rgba(6,6,16,0.8); backdrop-filter: blur(12px);
+                border: 1px solid rgba(124,58,237,0.35); border-radius: 8px; padding: 5px 10px;
+            }
+            .pubg-live-dot {
+                width: 5px; height: 5px; border-radius: 50%;
+                background: #a78bfa; box-shadow: 0 0 8px #7c3aed;
+                animation: pubgPulse 1.4s ease-in-out infinite;
+            }
+            @keyframes pubgPulse {
+                0%, 100% { opacity: 1; transform: scale(1); }
+                50% { opacity: 0.5; transform: scale(0.7); }
+            }
+            .pubg-live-txt {
+                font-family: 'Rajdhani', sans-serif; font-size: 10px; font-weight: 700;
+                color: #a78bfa; letter-spacing: 1.5px; text-transform: uppercase;
+            }
+            .pubg-hero-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 18px 22px; }
+            .pubg-game-label {
+                font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700;
+                letter-spacing: 3px; color: #a78bfa; text-transform: uppercase; margin-bottom: 6px; opacity: 0.85;
+            }
+            .pubg-hero-title {
+                font-family: 'Barlow Condensed', sans-serif;
+                font-size: 38px;
+                font-weight: 900;
+                color: white;
+                line-height: 0.95;
+                letter-spacing: -0.5px;
+                text-transform: uppercase;
+                text-shadow: 0 4px 30px rgba(0,0,0,0.9);
+            }
+            .pubg-hero-title span { display: block; color: #a78bfa; font-size: 28px; }
+
+            .pubg-sep {
+                width: 100%; height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(124,58,237,0.5), rgba(6,182,212,0.4), transparent);
+                margin: 0; position: relative; z-index: 1;
+            }
+
+            /* Cards container */
+            .pubg-cards {
+                position: relative;
+                z-index: 1;
+                padding: 20px 16px 16px;
+                max-width: 480px;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            /* Section label */
+            .pubg-section-label {
+                font-family: 'Rajdhani', sans-serif;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 2.5px;
+                color: rgba(255,255,255,0.3);
+                text-transform: uppercase;
+                margin-bottom: 2px;
+            }
+
+            /* Action card */
+            .pubg-action-card {
+                position: relative;
+                width: 100%;
+                border-radius: 18px;
+                overflow: hidden;
+                cursor: pointer;
+                border: none;
+                padding: 0;
+                text-align: left;
+                transition: transform 0.15s cubic-bezier(0.4,0,0.2,1), box-shadow 0.15s;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .pubg-action-card:active { transform: scale(0.965); }
+
+            .pubg-card-inner {
+                display: flex;
+                align-items: center;
+                padding: 16px 16px 16px 16px;
+                gap: 14px;
+                position: relative;
+                z-index: 1;
+            }
+            .pubg-card-uc {
+                background: linear-gradient(135deg, #0d0d1e 0%, #0e0e22 50%, #0a0a18 100%);
+                box-shadow: 0 4px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(124,58,237,0.08);
+                border: 1px solid rgba(124,58,237,0.18);
+            }
+            .pubg-card-uc::before {
+                content: ''; position: absolute; inset: 0;
+                background: linear-gradient(135deg, rgba(124,58,237,0.06) 0%, transparent 50%);
+                pointer-events: none;
+            }
+            .pubg-card-uc-accent {
+                position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+                background: linear-gradient(180deg, #7c3aed, #06b6d4);
+                border-radius: 18px 0 0 18px;
+            }
+            .pubg-card-uc-glow {
+                position: absolute; top: -20px; left: -20px;
+                width: 100px; height: 100px; border-radius: 50%;
+                background: radial-gradient(circle, rgba(124,58,237,0.25) 0%, transparent 70%);
+                pointer-events: none;
+            }
+
+            /* Account card */
+            .pubg-card-acc {
+                background: linear-gradient(135deg, #0a1128 0%, #0e1535 50%, #080f22 100%);
+                box-shadow: 0 4px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(56,189,248,0.06);
+                border: 1px solid rgba(56,189,248,0.15);
+            }
+            .pubg-card-acc::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(135deg, rgba(56,189,248,0.04) 0%, transparent 50%);
+                pointer-events: none;
+            }
+            .pubg-card-acc-accent {
+                position: absolute;
+                left: 0; top: 0; bottom: 0;
+                width: 3px;
+                background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+                border-radius: 18px 0 0 18px;
+            }
+            .pubg-card-acc-glow {
+                position: absolute;
+                top: -20px; left: -20px;
+                width: 100px; height: 100px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(56,189,248,0.15) 0%, transparent 70%);
+pointer-events: none;
+            }
+
+            /* Rent card */
+            .pubg-card-rent {
+                background: linear-gradient(135deg, #161616 0%, #111111 50%, #0d0d0d 100%);
+                box-shadow: 0 4px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(167,139,250,0.06);
+                border: 1px solid rgba(167,139,250,0.15);
+            }
+            .pubg-card-rent::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(135deg, rgba(167,139,250,0.04) 0%, transparent 50%);
+                pointer-events: none;
+            }
+            .pubg-card-rent-accent {
+                position: absolute;
+                left: 0; top: 0; bottom: 0;
+                width: 3px;
+                background: linear-gradient(180deg, #a78bfa, #8b5cf6);
+                border-radius: 18px 0 0 18px;
+            }
+            .pubg-card-rent-glow {
+                position: absolute;
+                top: -20px; left: -20px;
+                width: 100px; height: 100px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(167,139,250,0.15) 0%, transparent 70%);
+                pointer-events: none;
+            }
+
+            .pubg-icon-wrap {
+                flex-shrink: 0;
+                width: 52px;
+                height: 52px;
+                border-radius: 14px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 24px;
+                position: relative;
+            }
+            .pubg-icon-uc { background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.06)); border: 1px solid rgba(124,58,237,0.25); }
+            .pubg-icon-acc { background: linear-gradient(135deg, rgba(56,189,248,0.15), rgba(14,165,233,0.06)); border: 1px solid rgba(56,189,248,0.2); }
+            .pubg-icon-rent { background: linear-gradient(135deg, rgba(167,139,250,0.15), rgba(139,92,246,0.06)); border: 1px solid rgba(167,139,250,0.2); }
+
+            .pubg-card-text { flex: 1; min-width: 0; }
+            .pubg-card-title {
+                font-family: 'Barlow Condensed', sans-serif;
+                font-size: 20px;
+                font-weight: 800;
+                color: white;
+                letter-spacing: 0.3px;
+                line-height: 1.1;
+                text-transform: uppercase;
+                margin-bottom: 3px;
+            }
+            .pubg-card-sub {
+                font-size: 11px;
+                color: rgba(255,255,255,0.38);
+                font-weight: 500;
+                letter-spacing: 0.1px;
+            }
+
+            .pubg-card-arrow {
+                flex-shrink: 0;
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .pubg-arrow-uc { background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.25); color: #a78bfa; }
+            .pubg-arrow-acc { background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.18); color: #38bdf8; }
+            .pubg-arrow-rent { background: rgba(167,139,250,0.1); border: 1px solid rgba(167,139,250,0.18); color: #a78bfa; }
+
+            /* Stats strip */
+            .pubg-stats {
+                position: relative;
+                z-index: 1;
+                max-width: 480px;
+                margin: 6px auto 0;
+                padding: 0 16px 32px;
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 8px;
+            }
+            .pubg-stat-item {
+                background: rgba(124,58,237,0.04);
+                border: 1px solid rgba(120,80,255,0.1);
+                border-radius: 14px; padding: 13px 8px; text-align: center;
+                position: relative; overflow: hidden;
+            }
+            .pubg-stat-item::before {
+                content: ''; position: absolute;
+                top: 0; left: 20%; right: 20%; height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(124,58,237,0.3), transparent);
+            }
+            .pubg-stat-num {
+                font-family: 'Barlow Condensed', sans-serif;
+                font-size: 22px;
+                font-weight: 900;
+                line-height: 1;
+                letter-spacing: -0.5px;
+            }
+            .pubg-stat-lbl {
+                font-family: 'Rajdhani', sans-serif;
+                font-size: 9px;
+                font-weight: 700;
+                color: rgba(255,255,255,0.3);
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                margin-top: 3px;
+            }
+        </style>
+
+        <!-- Hero Banner -->
+        <div class="pubg-hero-wrap">
+            <img src="https://play-lh.googleusercontent.com/bqliWUqt7QfpSC4EybIXMT_QZclpYN9ANItoMTXltshu8v0HTnFdfU_pboHzz7Zs7pqX1AfLE7eFVU8S0aSI"
+                 class="pubg-hero-img" alt="PUBG Mobile">
+            <div class="pubg-hero-overlay"></div>
+            <div class="pubg-hero-scanline"></div>
+
+            <!-- Back button -->
+            <button onclick="closePubgSubMenu()" class="pubg-back-btn">
+                <i class="fa-solid fa-chevron-left" style="font-size:12px;"></i>
+            </button>
+
+            <!-- Live badge -->
+            <div class="pubg-live-badge">
+                <div class="pubg-live-dot"></div>
+                <span class="pubg-live-txt">Online</span>
+            </div>
+
+            <!-- Title content -->
+            <div class="pubg-hero-content">
+                <div class="pubg-game-label">PlayerUnknown's Battlegrounds</div>
+                <div class="pubg-hero-title">
+                    Юу авах<span>вэ?</span>
+title">UC Авах</div>
+                        <div class="pubg-card-sub">Unknown Cash цэнэглэх · Шууд орно</div>
+                    </div>
+                    <div class="pubg-card-arrow pubg-arrow-uc">
+                        <i class="fa-solid fa-chevron-right" style="font-size:10px;"></i>
+                    </div>
+                </div>
+            </button>
+
+            <!-- Account Buy Card -->
+            <button onclick="closePubgSubMenu(); openPubgAccount();" class="pubg-action-card pubg-card-acc">
+                <div class="pubg-card-acc-glow"></div>
+                <div class="pubg-card-acc-accent"></div>
+                <div class="pubg-card-inner">
+                    <div class="pubg-icon-wrap pubg-icon-acc" style="overflow:hidden;padding:0;"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQNKqw2IUY-RzEuYX0TOFI1CBxcFi5osghdKk9pGNcx7PvcI74MN1WKofw&s=10" style="width:100%;height:100%;object-fit:cover;border-radius:14px;"></div>
+                    <div class="pubg-card-text">
+                        <div class="pubg-card-title">Аккаунт Авах</div>
+                        <div class="pubg-card-sub">Бэлэн аккаунт худалдаж авах</div>
+                    </div>
+                    <div class="pubg-card-arrow pubg-arrow-acc">
+                        <i class="fa-solid fa-chevron-right" style="font-size:10px;"></i>
+                    </div>
+                </div>
+            </button>
+
+            <!-- Rent Card -->
+            <button onclick="closePubgSubMenu(); openPubgRent();" class="pubg-action-card pubg-card-rent">
+                <div class="pubg-card-rent-glow"></div>
+                <div class="pubg-card-rent-accent"></div>
+                <div class="pubg-card-inner">
+                    <div class="pubg-icon-wrap pubg-icon-rent" style="overflow:hidden;padding:0;"><img src="https://media.karousell.com/media/photos/products/2024/11/18/bape_pubg_account_rare_1731905078_f9fcd429_progressive.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:14px;"></div>
+                    <div class="pubg-card-text">
+                        <div class="pubg-card-title">Аккаунт Түрээслэх</div>
+                        <div class="pubg-card-sub">Цаг · хоногоор түрээслэн тоглох</div>
+                    </div>
+                    <div class="pubg-card-arrow pubg-arrow-rent">
+                        <i class="fa-solid fa-chevron-right" style="font-size:10px;"></i>
+                    </div>
+                </div>
+            </button>
+        </div>
+
+
+
+ </div>
+    <!-- Бүх тоглоомууд Modal -->
+    <div id="allGamesModal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:10006;background:linear-gradient(160deg,#060610 0%,#0e0e1c 100%);display:flex;flex-direction:column;">
+        <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(160deg,rgba(6,6,16,0.98),rgba(14,14,28,0.98));border-bottom:1px solid rgba(120,80,255,0.18);padding:0 12px;height:65px;min-height:65px;">
+            <!-- Зүүн: хоосон зай -->
+            <div style="width:48px;"></div>
+            <!-- Дунд: лого -->
+            <div style="flex:1;display:flex;justify-content:center;align-items:center;">
+                <div onclick="closeAllGames();backToMainMenu();" style="display:flex;align-items:center;cursor:pointer;">
+                    <img src="https://mir-s3-cdn-cf.behance.net/projects/404/8f7742139369793.Y3JvcCwxMzEwLDEwMjUsNDUsMA.png" style="height:36px;object-fit:contain;">
+                </div>
+            </div>
+            <!-- Баруун: профайл -->
+            <div style="min-width:48px;display:flex;justify-content:flex-end;align-items:center;">
+                <button id="agProfileBtn" onclick="toggleMenu(event)" class="btn-press" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);border:1.5px solid rgba(124,58,237,0.4);box-shadow:0 2px 12px rgba(124,58,237,0.5);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0;position:relative;">
+                    <img id="agProfileImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;border-radius:50%;">
+                    <svg id="agProfileIcon" width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="18" cy="13" r="7" fill="white"/>
+                        <path d="M2 36 Q2 21 18 21 Q34 21 34 36 Z" fill="white"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div style="flex-shrink:0;display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,rgba(6,6,16,0.98),rgba(10,10,22,0.98));border-bottom:1px solid rgba(120,80,255,0.12);padding:10px 16px;">
+            <button onclick="closeAllGames()" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.13);box-shadow:0 2px 10px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:white;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-chevron-left" style="font-size:11px;"></i></button>
+            <h2 class="font-black text-white text-sm" style="margin:0;flex:1;text-align:center;padding-right:36px;text-transform:none;">Бүгдийг харах</h2>
+        </div>
+        <!-- Scrollable cards -->
+        <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+            <div style="max-width:480px;margin:auto;padding:20px 16px 40px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                    <div onclick="closeAllGames();openPubgUC()" class="game-card active:scale-95 transition cursor-pointer flex flex-col group">
+                        <img src="https://play-lh.googleusercontent.com/bqliWUqt7QfpSC4EybIXMT_QZclpYN9ANItoMTXltshu8v0HTnFdfU_pboHzz7Zs7pqX1AfLE7eFVU8S0aSI" class="aspect-square object-cover" loading="eager">
+                        <div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">PUBG MOBILE</h4></div>
+                        <div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i>
+</div>
+                    </div>
+                    <div onclick="closeAllGames();openMlbbMenu()" class="game-card active:scale-95 transition cursor-pointer flex flex-col group">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjGrXZQoyfip2gmYpnC8pMPGdQ4JkBiRd9EBbQ3saBuQ&s=10" class="aspect-square object-cover" loading="eager">
+                        <div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">MOBILE LEGENDS</h4></div>
+                        <div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div>
+                    </div>
+                    <div onclick="triggerToast('Удахгүй нэмэгдэнэ...')" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="opacity:0.5;">
+                        <img src="https://m.media-amazon.com/images/I/21aoUPG3svL.png" class="aspect-square object-cover" loading="lazy">
+                        <div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">ROBLOX</h4></div>
+                        <div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div>
+                    </div>
+                    <div onclick="triggerToast('Удахгүй нэмэгдэнэ...')" class="game-card active:scale-95 transition cursor-pointer flex flex-col group" style="opacity:0.5;">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQdSS2Pdvw-ySJnn6qsvLf32VgQJU0B8cT3_G3qnGYHw&s=10" class="aspect-square object-cover" loading="lazy">
+                        <div class="p-3 pb-8 text-left"><h4 class="font-bold text-[11px] uppercase">STANDOFF 2</h4></div>
+                        <div class="card-action-btn btn-press"><i class="fa-solid fa-chevron-right"></i></div>
+                    </div>
+                </div>
+                <p style="text-align:center;color:rgba(255,255,255,0.2);font-size:11px;margin-top:20px;">Бусад тоглоомууд удахгүй нэмэгдэнэ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Bottom Purchase Bar -->
+    <div id="stickyBar" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:9998;background:linear-gradient(160deg,rgba(6,6,16,0.98),rgba(10,10,22,0.98));backdrop-filter:blur(28px);border-top:1px solid rgba(120,80,255,0.2);box-shadow:0 -4px 32px rgba(124,58,237,0.1);padding:12px 16px 28px;animation:slideInUp 0.25s ease;">
+        <div style="display:flex;align-items:center;gap:12px;max-width:480px;margin:auto;">
+            <div style="display:flex;flex-direction:column;justify-content:center;min-width:72px;">
+                <span id="stickyAmt" style="font-size:9px;font-weight:700;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:1px;"></span>
+                <span id="stickyPrice" style="font-size:18px;font-weight:900;color:#ffffff;line-height:1.2;"></span>
+            </div>
+            <button onclick="handleFinalProceed()" style="flex:1;position:relative;overflow:hidden;background:linear-gradient(135deg,#7c3aed 0%,#a855f7 40%,#f97316 100%);border:none;color:white;padding:14px 16px;border-radius:16px;font-size:13px;font-weight:900;cursor:pointer;letter-spacing:0.4px;box-shadow:0 4px 24px rgba(124,58,237,0.5),0 0 40px rgba(124,58,237,0.2),inset 0 1px 0 rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M4 4h4l2.5 8h7l2-6H8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.5" fill="white"/><circle cx="17" cy="20" r="1.5" fill="white"/></svg>
+                Худалдаж авах
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;opacity:0.7;"><path d="M5 12h14M13 6l6 6-6 6" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Амжилттай цэнэглэгдлээ Modal -->
+    <div id="successModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);align-items:center;justify-content:center;">
+        <div style="background:linear-gradient(160deg,#0e0e1e,#12122a);border:1px solid rgba(124,58,237,0.3);border-radius:28px;padding:32px 24px 28px;width:88%;max-width:340px;position:relative;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.7),0 0 40px rgba(124,58,237,0.15);">
+            <button onclick="closeSuccessModal()" style="position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:rgba(120,80,255,0.1);border:1px solid rgba(120,80,255,0.2);color:rgba(255,255,255,0.5);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;">✕</button>
+            <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,rgba(124,58,237,0.2),rgba(6,182,212,0.15));border:2px solid rgba(124,58,237,0.4);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 0 24px rgba(124,58,237,0.3);">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3 style="color:white;font-size:18px;font-weight:900;margin:0 0 8px;letter-spacing:-0.3px;">Амжилттай цэнэглэгдлээ!</h3>
+            <p id="successDesc" style="color:rgba(255,255,255,0.4);font-size:12px;font-weight:600;margin:0 0 24px;line-height:1.6;"></p>
+            <button onclick="closeSuccessModal()" style="width:100%;background:linear-gradient(135deg,#7c3aed,#06b6d4);border:none;color:white;padding:13px;border-radius:14px;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.4);">Буцах</button>
+        </div>
+    </div>
+
+
+<!-- Firebase compat SDK (Vercel-д найдвартай ажиллана) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+          apiKey: "AIzaSyBN2xYL6aceKAah55GwnaPTa96YH7ikKSc",
+          authDomain: "lootbox-490a6.firebaseapp.com",
+          projectId: "lootbox-490a6",
+          storageBucket: "lootbox-490a6.firebasestorage.app",
+          messagingSenderId: "354129416005",
+          appId: "1:354129416005:web:4afd095a83d3cc7a5cf82c"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const createUserWithEmailAndPassword = (a, e, p) => auth.createUserWithEmailAndPassword(e, p);
+        const signInWithEmailAndPassword = (a, e, p) => auth.signInWithEmailAndPassword(e, p);
+        const signOut = (a) => auth.signOut();
+        const onAuthStateChanged = (a, cb) => auth.onAuthStateChanged(cb);
+        const GoogleAuthProvider = firebase.auth.GoogleAuthProvider;
+        const signInWithPopup = (a, p) => auth.signInWithPopup(p);
+        const sendPasswordResetEmail = (a, e) => auth.sendPasswordResetEmail(e);
+
+        let cur = 0, selectedPrice = "", slideInterval, isLoggedIn = false;
+        const banner = document.getElementById('heroContainer'), track = document.getElementById('sliderTrack'), toast = document.getElementById('customToast'), menu = document.getElementById('profileMenu');
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginUI(user.email || user.displayName || 'U');
+                const emailEls = document.querySelectorAll('#displayEmail, #profileInfoEmail');
+                emailEls.forEach(el => { if(el) el.innerText = user.email || user.displayName || ''; });
+            } else {
+                isLoggedIn = false;
+            }
+        });
+
+        function triggerToast(msg, type = 'error') {
+            const iconBox = document.getElementById('toastIconBox');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastText').innerText = msg;
+            toast.classList.remove('toast-error', 'toast-success');
+            toast.style.borderLeft = "";
+            if (type === 'success') {
+                toast.classList.add('toast-success');
+                icon.className = "fa-solid fa-circle-check";
+                icon.style.color = "#22c55e";
+                document.getElementById('toastText').style.color = "white";
+            } else {
+                toast.classList.add('toast-error');
+                icon.className = "fa-solid fa-circle-exclamation";
+                icon.style.color = "#fca5a5";
+                document.getElementById('toastText').style.color = "#fde8e8";
+            }
+            toast.classList.remove('hidden', 'toast-exit'); toast.classList.add('toast-enter');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(dismissToast, 3000);
+        }
+        function dismissToast() { if(toast.classList.contains('hidden')) return; toast.classList.remove('toast-enter'); toast.classList.add('toast-exit'); setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('toast-error','toast-success'); toast.style.transform=''; toast.style.opacity=''; }, 400); }
+        // Swipe any direction to dismiss
+        let tSX = 0, tSY = 0, tDragging = false;
+        toast.addEventListener('touchstart', e => { tSX = e.touches[0].clientX; tSY = e.touches[0].clientY; tDragging = true; toast.style.transition = 'none'; }, {passive:true});
+        toast.addEventListener('touchmove', e => {
+            if (!tDragging) return;
+            const dx = e.touches[0].clientX - tSX;
+            const dy = e.touches[0].clientY - tSY;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            toast.style.transform = `translateX(calc(-50% + ${dx}px)) translateY(${dy}px)`;
+            toast.style.opacity = Math.max(0, 1 - dist / 120);
+        }, {passive:true});
+        toast.addEventListener('touchend', e => {
+            tDragging = false;
+            const dx = e.changedTouches[0].clientX - tSX;
+            const dy = e.changedTouches[0].clientY - tSY;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist > 60) { dismissToast(); }
+            else { toast.style.transition = ''; toast.style.transform = ''; toast.style.opacity = ''; }
+        }, {passive:true});
+
+        // --- HELPERS (window-д эхлээд зарлана) ---
+        // Auth Modal functions
+        window.openAuthModal = () => {
+            document.getElementById('authModal').classList.remove('hidden');
+            switchAuthTab('login');
+        }
+        window.switchAuthTab = (tab) => {
+            document.getElementById('authLoginForm').classList.add('hidden');
+            document.getElementById('authSignupForm').classList.add('hidden');
+            document.getElementById('authForgotForm').classList.add('hidden');
+            document.getElementById('tabLogin').className = 'auth-tab inactive';
+            document.getElementById('tabSignup').className = 'auth-tab inactive';
+            if (tab === 'login') { document.getElementById('authLoginForm').classList.remove('hidden'); document.getElementById('tabLogin').className = 'auth-tab active'; document.getElementById('authTabs').style.display = 'flex'; }
+            else if (tab === 'signup') { document.getElementById('authSignupForm').classList.remove('hidden'); document.getElementById('tabSignup').className = 'auth-tab active'; document.getElementById('authTabs').style.display = 'flex'; }
+            else if (tab === 'forgot') { document.getElementById('authForgotForm').classList.remove('hidden'); document.getElementById('authTabs').style.display = 'none'; }
+        }
+        function firebaseErr(code) {
+            switch(code) {
+                case 'auth/invalid-email': return 'Имэйл хаягийн формат буруу байна';
+                case 'auth/user-not-found': return 'Энэ имэйлтэй бүртгэл олдсонгүй';
+                case 'auth/wrong-password': return 'Нууц үг буруу байна';
+                case 'auth/invalid-credential': return 'Имэйл эсвэл нууц үг буруу байна';
+                case 'auth/email-already-in-use': return 'Энэ имэйл хаяг аль хэдийн бүртгэлтэй байна';
+                case 'auth/weak-password': return 'Нууц үг хэт богино байна, 6-аас дээш тэмдэгт ашиглана уу';
+                case 'auth/too-many-requests': return 'Хэт олон удаа оролдлоо, түр хүлээгээд дахин оролдоно уу';
+                case 'auth/network-request-failed': return 'Интернэт холболт алдагдлаа, дахин оролдоно уу';
+                case 'auth/popup-closed-by-user': return 'Нэвтрэх цонх хаагдлаа, дахин оролдоно уу';
+                case 'auth/cancelled-popup-request': return 'Нэвтрэх хүсэлт цуцлагдлаа';
+                case 'auth/account-exists-with-different-credential': return 'Энэ имэйл өөр аргаар бүртгэлтэй байна';
+                case 'auth/missing-email': return 'Имэйл хаягаа оруулна уу';
+                case 'auth/missing-password': return 'Нууц үгээ оруулна уу';
+                default: return 'Алдаа гарлаа, дахин оролдоно уу';
+            }
+        }
+
+        window.handleAuthLogin = async () => {
+            const e = document.getElementById('authLoginEmail').value.trim(), p = document.getElementById('authLoginPass').value;
+            const errEl = document.getElementById('loginError');
+            errEl.style.display = 'none';
+            if (!e) { errEl.innerText = 'Имэйл хаягаа оруулна уу'; errEl.style.display = 'block'; return; }
+            if (!p) { errEl.innerText = 'Нууц үгээ оруулна уу'; errEl.style.display = 'block'; return; }
+            try { 
+                await signInWithEmailAndPassword(auth, e, p);
+                window.closeAuthModal();
+                triggerToast('Амжилттай нэвтэрлээ', 'success'); 
+            }
+            catch (err) { 
+                errEl.innerText = firebaseErr(err.code);
+                errEl.style.display = 'block';
+            }
+        }
+        window.handleAuthSignup = async () => {
+            const e = document.getElementById('authSignupEmail').value.trim(), p = document.getElementById('authSignupPass').value, cp = document.getElementById('authSignupConfirm').value;
+            const errEl = document.getElementById('signupError');
+            const sucEl = document.getElementById('signupSuccess');
+            errEl.style.display = 'none'; sucEl.style.display = 'none';
+            if (!e) { errEl.innerText = 'Имэйл хаягаа оруулна уу'; errEl.style.display = 'block'; return; }
+            if (!e.includes('@')) { errEl.innerText = 'Имэйл хаягийн формат буруу байна'; errEl.style.display = 'block'; return; }
+            if (!p) { errEl.innerText = 'Нууц үгээ оруулна уу'; errEl.style.display = 'block'; return; }
+            if (p.length < 6) { errEl.innerText = 'Нууц үг хэт богино байна, 6-аас дээш тэмдэгт ашиглана уу'; errEl.style.display = 'block'; return; }
+            if (p !== cp) { errEl.innerText = 'Нууц үг таарахгүй байна, дахин шалгана уу'; errEl.style.display = 'block'; return; }
+            try { 
+                await createUserWithEmailAndPassword(auth, e, p);
+                // Нэвтрэх tab руу шилжиж имэйлийг дүүргэнэ
+                switchAuthTab('login');
+                document.getElementById('authLoginEmail').value = e;
+                triggerToast('Бүртгэл амжилттай үүслээ. Нэвтэрнэ үү!', 'success');
+            }
+            catch (err) { 
+                console.error('Signup error code:', err.code, err.message);
+                errEl.innerText = firebaseErr(err.code);
+                errEl.style.display = 'block';
+            }
+        }
+        window.handleAuthForgot = async () => {
+            const e = document.getElementById('authForgotEmail').value.trim();
+            const btn = document.querySelector('#authForgotForm button');
+            if (!e) { triggerToast('Имэйл хаягаа оруулна уу'); return; }
+            if (!e.includes('@')) { triggerToast('Имэйл хаягийн формат буруу байна'); return; }
+            try { 
+                btn.innerText = 'Илгээж байна...';
+                btn.disabled = true;
+                await auth.sendPasswordResetEmail(e); 
+                triggerToast('Сэргээх линк ' + e + ' руу илгээгдлээ', 'success'); 
+                setTimeout(() => switchAuthTab('login'), 2000);
+            }
+            catch(err) { 
+                btn.innerText = 'Илгээх';
+                btn.disabled = false;
+                triggerToast(firebaseErr(err.code));
+            }
+        }
+
+        window.showStep = (id) => { document.querySelectorAll('#profileMenu > div').forEach(d => d.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); }
+        window.closePromo = () => document.getElementById('promoModal').classList.add('hidden');
+        window.closeAuthModal = () => { document.getElementById('authModal').classList.add('hidden'); }
+        window.toggleMenu = (ev) => {
+            ev.stopPropagation();
+            if (!isLoggedIn) {
+                window.openAuthModal();
+                return;
+            }
+            // allGamesModal нээлттэй байвал хааж нүүр хуудас дээр профайл нээнэ
+            const agModal = document.getElementById('allGamesModal');
+            if (agModal && !agModal.classList.contains('hidden')) {
+                agModal.classList.add('hidden');
+                // nav-д байгаа menu-г ашиглана
+                const navParent = document.querySelector('nav > div.relative');
+                if (navParent && !navParent.contains(menu)) {
+                    navParent.appendChild(menu);
+                }
+            }
+            menu.classList.toggle('hidden');
+            if (!menu.classList.contains('hidden')) {
+                window.showStep('step-logged-in');
+                const u = auth.currentUser;
+                if (u) {
+                    const emailEls = document.querySelectorAll('#displayEmail, #profileInfoEmail');
+                    emailEls.forEach(el => { if(el) el.innerText = u.email || u.displayName || ''; });
+                }
+            }
+        }
+
+        function loginUI(email) {
+            isLoggedIn = true;
+            const letter = (email || 'U')[0].toUpperCase();
+            // Navbar болон menu avatar-г оранж болгох
+            const pb = document.getElementById('profileBtn');
+            if (pb) {
+                pb.style.background = 'linear-gradient(135deg,#7c3aed,#06b6d4)';
+                pb.style.border = '2px solid rgba(124,58,237,0.5)';
+                pb.style.boxShadow = '0 0 16px rgba(124,58,237,0.5)';
+            }
+            const ac = document.getElementById('profileAvatarCircle');
+            if (ac) {
+                ac.style.background = 'linear-gradient(135deg,#7c3aed,#06b6d4)';
+                ac.style.border = '2px solid rgba(124,58,237,0.4)';
+                ac.style.boxShadow = '0 0 24px rgba(124,58,237,0.45)';
+            }
+            // icon-г шинэчлэх - dark bg-тай тул stroke өнгийг gradient bg-тай нийцүүлэх
+            document.querySelectorAll('#profileDefaultIcon line, #profileAvatarIcon line').forEach(l => l.setAttribute('stroke','#f97316'));
+            const emailEls = document.querySelectorAll('#displayEmail, #profileInfoEmail');
+            emailEls.forEach(el => { if(el) el.innerText = email || ''; });
+            const al = document.getElementById('profileAvatarLetter');
+            if (al) al.innerText = letter;
+            // Provider info
+            const provEl = document.getElementById('profileInfoProvider');
+            if (provEl) {
+                const u = auth.currentUser;
+                if (u && u.providerData && u.providerData[0]) {
+                    const pid = u.providerData[0].providerId;
+                    provEl.innerText = pid === 'google.com' ? 'Google' : 'Email / Нууц үг';
+                }
+            }
+            // Restore saved avatar
+            const savedAvatar = localStorage.getItem('userAvatar_' + email);
+            if (savedAvatar) applyAvatar(savedAvatar);
+            // allGamesModal sync
+            const agLogin = document.getElementById('agLoginBtn');
+            const agProfile = document.getElementById('agProfileBtn');
+            const agLetter = document.getElementById('agProfileLetter');
+            if (agLogin) agLogin.style.display = 'none';
+            if (agProfile) { agProfile.style.display = 'flex'; }
+            if (agLetter) agLetter.innerText = letter;
+        }
+
+        function applyAvatar(dataUrl) {
+            const pImg = document.getElementById('profileImg');
+            const pDefIcon = document.getElementById('profileDefaultIcon');
+            const aImg = document.getElementById('profileAvatarImg');
+            const aIcon = document.getElementById('profileAvatarIcon');
+            const agImg = document.getElementById('agProfileImg');
+            const agIcon = document.getElementById('agProfileIcon');
+            if (dataUrl) {
+                if (pImg) { pImg.src = dataUrl; pImg.style.display = 'block'; }
+                if (pDefIcon) pDefIcon.style.display = 'none';
+                if (aImg) { aImg.src = dataUrl; aImg.style.display = 'block'; }
+                if (aIcon) aIcon.style.display = 'none';
+                if (agImg) { agImg.src = dataUrl; agImg.style.display = 'block'; }
+                if (agIcon) agIcon.style.display = 'none';
+            } else {
+                if (pImg) { pImg.style.display = 'none'; }
+                if (pDefIcon) pDefIcon.style.display = 'block';
+                if (aImg) { aImg.style.display = 'none'; }
+                if (aIcon) aIcon.style.display = 'block';
+                if (agImg) { agImg.style.display = 'none'; agImg.src = ''; }
+                if (agIcon) agIcon.style.display = 'block';
+            }
+        }
+
+        window.handleAvatarChange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const dataUrl = ev.target.result;
+                applyAvatar(dataUrl);
+                const u = auth.currentUser;
+                if (u) localStorage.setItem('userAvatar_' + (u.email || u.uid), dataUrl);
+                triggerToast('Профайл зураг шинэчлэгдлээ', 'success');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // --- AUTH ACTIONS (шууд window-д оноов) ---
+        window.handleRealSignup = async () => {
+            const e = document.getElementById('signupEmailInput').value.trim(), p = document.getElementById('signupPassInput').value, cp = document.getElementById('signupPassConfirm').value;
+            if (!e || !e.includes('@')) { triggerToast('Имэйл хаягийн формат буруу байна'); return; }
+            if (!p || p.length < 8) { triggerToast('Нууц үг хэт богино байна, 8-аас дээш тэмдэгт ашиглана уу'); return; }
+            if (p !== cp) { triggerToast('Нууц үг таарахгүй байна, дахин шалгана уу'); return; }
+            try {
+                await createUserWithEmailAndPassword(auth, e, p);
+                // Бүртгэл амжилттай → нэвтрэх хэсэгрүү шилжиж имэйлийг дүүргэнэ
+                window.showStep('step-login');
+                const loginEmailEl = document.getElementById('loginEmail');
+                if (loginEmailEl) loginEmailEl.value = e;
+                triggerToast('Бүртгэл амжилттай үүслээ. Нэвтэрнэ үү!', 'success');
+            }
+            catch (err) { triggerToast(firebaseErr(err.code)); }
+        }
+        window.handleRealLogin = async () => {
+            const e = document.getElementById('loginEmail').value.trim(), p = document.getElementById('loginPassword').value;
+            if (!e) { triggerToast('Имэйл хаягаа оруулна уу'); return; }
+            if (!p) { triggerToast('Нууц үгээ оруулна уу'); return; }
+            try {
+                await signInWithEmailAndPassword(auth, e, p);
+                window.closeAuthModal();
+                if (menu) menu.classList.add('hidden');
+                triggerToast('Амжилттай нэвтэрлээ', 'success');
+            }
+            catch (err) { triggerToast(firebaseErr(err.code)); }
+        }
+        window.handleGoogleLogin = async () => {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            try { 
+                await auth.signInWithPopup(provider); 
+                window.closeAuthModal();
+                if (menu) menu.classList.add('hidden'); 
+                triggerToast('Амжилттай нэвтэрлээ', 'success'); 
+            }
+            catch (err) { triggerToast(firebaseErr(err.code)); }
+        }
+        window.handleForgotPassword = async () => {
+            const e = document.getElementById('forgotEmailInput').value.trim();
+            if (!e || !e.includes('@')) { triggerToast('Имэйл хаягаа зөв оруулна уу'); return; }
+            try { await sendPasswordResetEmail(auth, e); triggerToast('Сэргээх линк ' + e + ' руу илгээгдлээ', 'success'); window.showStep('step-login'); }
+            catch (err) { triggerToast(firebaseErr(err.code)); }
+        }
+        window.handleRealLogout = () => {
+            signOut(auth).then(() => {
+                isLoggedIn = false;
+                if (menu) menu.classList.add('hidden');
+                const pImg = document.getElementById('profileImg');
+                const pb2 = document.getElementById('profileBtn');
+                const ac2 = document.getElementById('profileAvatarCircle');
+                const aImg = document.getElementById('profileAvatarImg');
+                const aIcon = document.getElementById('profileAvatarIcon');
+                const defIcon = document.getElementById('profileDefaultIcon');
+                const agImg = document.getElementById('agProfileImg');
+                const agIcon = document.getElementById('agProfileIcon');
+                const aLetter = document.getElementById('profileAvatarLetter');
+                if (pImg) { pImg.style.display = 'none'; pImg.src = ''; }
+                if (aImg) { aImg.style.display = 'none'; aImg.src = ''; }
+                if (defIcon) defIcon.style.display = 'block';
+                if (aIcon) aIcon.style.display = 'block';
+                if (agImg) { agImg.style.display = 'none'; agImg.src = ''; }
+                if (agIcon) agIcon.style.display = 'block';
+                if (pb2) { pb2.style.background = 'linear-gradient(135deg,#7c3aed,#06b6d4)'; pb2.style.border = '1.5px solid rgba(124,58,237,0.4)'; pb2.style.boxShadow = '0 2px 12px rgba(124,58,237,0.5)'; }
+                if (ac2) { ac2.style.background = 'linear-gradient(135deg,#7c3aed,#06b6d4)'; ac2.style.border = '1.5px solid rgba(124,58,237,0.3)'; ac2.style.boxShadow = '0 0 24px rgba(124,58,237,0.4)'; }
+                if (aLetter) { aLetter.style.display = 'block'; aLetter.innerText = 'U'; }
+                triggerToast('Амжилттай гарлаа', 'success');
+            });
+        }
+
+        // --- SLIDER ---
+        function getSlideWidth() { return banner.offsetWidth; }
+        function resetAutoPlay() {
+            clearInterval(slideInterval);
+            clearTimeout(slideTimeout);
+            slideInterval = setInterval(() => { cur = (cur + 1) % 3; updateSlider(false); }, 4000);
+        }
+        function updateSlider(manual) {
+            track.style.transition = 'transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94)';
+            track.style.transform = `translateX(-${cur * getSlideWidth()}px)`;
+            document.querySelectorAll('.banner-dot').forEach((d, i) => {
+                if (i === cur) {
+                    d.style.width = '20px';
+                    d.style.background = 'linear-gradient(90deg,#7c3aed,#06b6d4)';
+                    d.style.boxShadow = '0 0 8px rgba(124,58,237,0.6)';
+                    d.style.opacity = '1';
+                } else {
+                    d.style.width = '6px';
+                    d.style.background = 'rgba(120,80,255,0.3)';
+                    d.style.boxShadow = 'none';
+                    d.style.opacity = '1';
+                }
+            });
+        }
+        window.nextSlide = (manual) => { cur = (cur + 1) % 3; updateSlider(true); resetAutoPlay(); }
+        window.prevSlide = (manual) => { cur = (cur - 1 + 3) % 3; updateSlider(true); resetAutoPlay(); }
+        let slideTimeout;
+        slideInterval = setInterval(() => { cur = (cur + 1) % 3; updateSlider(false); }, 4000);
+        let sX = 0, isDragging = false;
+        banner.addEventListener('touchstart', e => { sX = e.touches[0].clientX; isDragging = false; clearInterval(slideInterval); clearTimeout(slideTimeout); track.style.transition = 'none'; }, {passive:true});
+        banner.addEventListener('touchmove', e => { isDragging = true; let df = e.touches[0].clientX - sX; track.style.transform = `translateX(${-cur * getSlideWidth() + df}px)`; }, {passive:true});
+        banner.addEventListener('touchend', e => { let eX = e.changedTouches[0].clientX; if(isDragging && Math.abs(sX - eX) > 40) { sX > eX ? (cur = (cur + 1) % 3) : (cur = (cur - 1 + 3) % 3); } updateSlider(true); resetAutoPlay(); isDragging = false; }, {passive:true});
+        window.addEventListener('resize', () => updateSlider(false));
+
+        // --- GAME MENUS ---
+        function commonOpen(bgUrl) {
+            pushNav();
+            const sb = document.getElementById('stickyBar');
+            if(sb) sb.style.display='none';
+            document.getElementById('heroContainer').classList.add('hidden');
+            document.getElementById('mainGamesView').classList.add('hidden');
+            const view = document.getElementById('ucPurchaseView');
+            view.classList.remove('hidden');
+            const bg = document.getElementById('ucPurchaseBg');
+            if (bgUrl) {
+                bg.style.backgroundImage = "url('" + bgUrl + "')";
+                view.classList.add('bg-visible');
+            } else {
+                view.classList.remove('bg-visible');
+                bg.style.backgroundImage = '';
+            }
+            document.documentElement.scrollTop = 0;
+        }
+        window.backToMainMenu = () => { const sb=document.getElementById('stickyBar'); if(sb) sb.style.display='none'; const view=document.getElementById('ucPurchaseView'); view.classList.add('hidden'); view.classList.remove('bg-visible'); document.getElementById('mainGamesView').classList.remove('hidden'); document.getElementById('heroContainer').classList.remove('hidden'); document.getElementById('contactStep').classList.remove('hidden'); document.getElementById('paymentStep').classList.remove('hidden'); const bg=document.getElementById('ucPurchaseBg'); bg.style.backgroundSize='contain'; bg.style.backgroundPosition='top center'; }
+        function renderItemsAcc(list, svgs) {
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+            list.forEach(function(item, idx) {
+                const d = document.createElement('div');
+                d.className = 'uc-card';
+                d.style.cursor = 'pointer';
+                d.style.position = 'relative';
+
+                const imgWrap = document.createElement('div');
+                imgWrap.style.cssText = 'position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:1.4rem 1.4rem 0 0;';
+                const img = document.createElement('img');
+                img.src = svgs[idx];
+                img.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;';
+                imgWrap.appendChild(img);
+
+                const inner = document.createElement('div');
+                inner.className = 'uc-card-inner';
+                inner.style.cssText = 'padding-top:10px;padding-bottom:12px;gap:0;';
+
+                const btn = document.createElement('button');
+                btn.textContent = 'Дэлгэрэнгүй →';
+                btn.style.cssText = 'width:100%;background:linear-gradient(135deg,#f59e0b,#f97316);border:none;color:white;padding:10px 0;border-radius:10px;font-size:12px;font-weight:900;cursor:pointer;letter-spacing:0.5px;';
+                (function(it) {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        openAccDetail(it.amt, it.p, it.rank || '', it.imgs || it.img);
+                    });
+                })(item);
+
+                inner.appendChild(btn);
+                d.appendChild(imgWrap);
+                d.appendChild(inner);
+                grid.appendChild(d);
+            });
+        }
+        window.openAccDetail = function(name, price, rank, imgs) {
+            document.getElementById('accDetailTitle').innerText = name;
+            document.getElementById('accDetailPrice').innerText = price;
+            // Set 4 slide images
+            var slides = document.querySelectorAll('.acc-slide');
+            var imgArr = Array.isArray(imgs) ? imgs : [imgs,imgs,imgs];
+            slides.forEach(function(s,i){ s.src = imgArr[i] || imgArr[0]; });
+            // Reset slider
+            accSlideIdx = 0;
+            updateAccSlider();
+            accSliderInited = false;
+            initAccSlider();
+            // Show modal: hidden class арилгахад CSS автоматаар display:flex болно
+            var modal = document.getElementById('accDetailModal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+        var accSlideIdx = 0;
+        function updateAccSlider() {
+            document.getElementById('accSliderTrack').style.transform = 'translateX(-' + (accSlideIdx * 100) + '%)';
+            document.querySelectorAll('.acc-dot').forEach((d,i) => {
+                d.style.width = i === accSlideIdx ? '8px' : '6px';
+                d.style.height = i === accSlideIdx ? '8px' : '6px';
+                d.style.opacity = i === accSlideIdx ? '1' : '0.4';
+            });
+        }
+        var accSliderInited = false;
+        function initAccSlider() {
+            if (accSliderInited) return;
+            accSliderInited = true;
+            const wrap = document.getElementById('accSliderWrap');
+            let startX = 0;
+            wrap.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, {passive:true});
+            wrap.addEventListener('touchend', e => {
+                const diff = startX - e.changedTouches[0].clientX;
+                if (Math.abs(diff) > 40) {
+                    if (diff > 0 && accSlideIdx < 2) accSlideIdx++;
+                    else if (diff < 0 && accSlideIdx > 0) accSlideIdx--;
+                    updateAccSlider();
+                }
+            }, {passive:true});
+        }
+        window.closeAccDetail = function() {
+            var modal = document.getElementById('accDetailModal');
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+            accSliderInited = false;
+        };
+        function renderItems(list) {
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+            const isPubg = list.length > 0 && list[0].isPubgUC;
+            const isML = !isPubg && list.length > 0 && (!!list[0].isML || (list[0].img && list[0].img.includes('gameshop')));
+
+            let amtColor, amtSubColor, selBorderColor, selBgSolid, normalBgSolid, normalBorder, dividerColor, priceColor;
+            if (isPubg) {
+                amtColor = '#f59e0b';
+                amtSubColor = 'rgba(245,158,11,0.55)';
+                selBorderColor = '#f97316';
+                selBgSolid = '#1a1100';
+                normalBgSolid = '#111111';
+                normalBorder = 'rgba(255,255,255,0.07)';
+                dividerColor = 'rgba(245,158,11,0.12)';
+                priceColor = '#f9fafb';
+            } else if (isML) {
+                amtColor = '#38bdf8';
+                amtSubColor = 'rgba(56,189,248,0.55)';
+                selBorderColor = '#0ea5e9';
+                selBgSolid = '#001422';
+                normalBgSolid = '#111111';
+                normalBorder = 'rgba(255,255,255,0.07)';
+                dividerColor = 'rgba(56,189,248,0.12)';
+                priceColor = '#f9fafb';
+            } else {
+                amtColor = '#34d399';
+                amtSubColor = 'rgba(52,211,153,0.5)';
+                selBorderColor = '#10b981';
+                selBgSolid = '#001a10';
+                normalBgSolid = '#111111';
+                normalBorder = 'rgba(255,255,255,0.07)';
+                dividerColor = 'rgba(52,211,153,0.1)';
+                priceColor = '#f9fafb';
+            }
+
+            list.forEach((i) => {
+                const d = document.createElement('div');
+                d.className = 'uc-card-new';
+
+                // ML зургыг 2 дахин томруулах, PUBG хэвийн хэмжээ
+                const ucImg = i.isPubgUC ? 'https://www.gameshop.mn/uc.png' : (i.img || '');
+                const imgSize = i.isPubgUC ? '26px' : '52px';
+
+                let rawAmt = i.amt;
+                let unit = '';
+                if (rawAmt.includes(' UC')) { unit = 'UC'; rawAmt = rawAmt.replace(' UC',''); }
+                else if (rawAmt.includes(' Diamonds')) { unit = 'Diamonds'; rawAmt = rawAmt.replace(' Diamonds',''); }
+                else if (rawAmt.includes(' Өдөр')) { unit = 'Өдөр'; rawAmt = rawAmt.replace(' Өдөр',''); }
+
+                const hasPlus = rawAmt.includes('+');
+                const isWeeklyPass = rawAmt.includes('Weekly');
+                const amtFontSize = isWeeklyPass ? '10px' : (hasPlus ? '13px' : '13px');
+
+                // Өнгийг element-д хадгална → onclick дотор зөв ашиглагдана
+                d._normalBg = normalBgSolid;
+                d._normalBorder = normalBorder;
+                d._selBorder = selBorderColor;
+                d._selBg = selBgSolid;
+
+                d.style.cssText = `display:flex;flex-direction:column;align-items:flex-start;padding:12px;border-radius:16px;background:${normalBgSolid};border:1.5px solid ${normalBorder};box-shadow:0 2px 10px rgba(0,0,0,0.6);position:relative;overflow:hidden;cursor:pointer;min-height:120px;transition:border-color 0.15s,box-shadow 0.15s,background 0.15s;-webkit-tap-highlight-color:transparent;`;
+
+                const unitFontSize = unit === 'Diamonds' ? '8px' : '10px';
+                const unitColor = 'rgba(255,255,255,0.55)';
+                const numberColor = 'rgba(255,255,255,0.92)';
+                d.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;width:100%;">
+                        <img src="${ucImg}" onerror="this.style.display='none'" style="width:${imgSize};height:${imgSize};object-fit:contain;display:block;flex-shrink:0;">
+                        <div style="text-align:right;line-height:1.2;max-width:90px;">
+                            <div style="font-size:${amtFontSize};font-weight:900;color:${numberColor};letter-spacing:-0.3px;word-break:break-word;white-space:normal;">${rawAmt}</div>
+                            <div style="font-size:${unitFontSize};font-weight:700;color:${unitColor};letter-spacing:0.8px;text-transform:uppercase;">${unit}</div>
+                        </div>
+                    </div>
+                    <div style="flex:1;"></div>
+                    <div style="width:100%;height:1px;background:${dividerColor};margin:2px 0 6px;"></div>
+                    <span style="font-size:15px;font-weight:900;color:#f9fafb;letter-spacing:-0.2px;">${i.p}</span>
+                `;
+
+                d.onclick = () => {
+                    // Бүх картыг өөрийн default өнгөнд буцаана
+                    document.querySelectorAll('.uc-card-new').forEach(c => {
+                        c.style.borderColor = c._normalBorder;
+                        c.style.background = c._normalBg;
+                        c.style.boxShadow = '0 2px 10px rgba(0,0,0,0.6)';
+                    });
+                    // Сонгосон карт — бүрэн solid, нэвтрэхгүй
+                    d.style.borderColor = d._selBorder;
+                    d.style.background = d._selBg;
+                    d.style.boxShadow = `0 0 0 2px ${d._selBorder}55, 0 4px 20px ${d._selBorder}33`;
+                    selectedPrice = i.p;
+                    document.getElementById('stickyPrice').innerText = i.p;
+                    document.getElementById('stickyAmt').innerText = i.amt;
+                    document.getElementById('stickyBar').style.display = 'block';
+                };
+
+                grid.appendChild(d);
+            });
+        }
+        window.openPubgMenu = () => {
+            pushNav();
+            document.getElementById('pubgSubMenu').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        window.closePubgSubMenu = () => {
+            document.getElementById('pubgSubMenu').classList.add('hidden');
+            document.body.style.overflow = '';
+            // өмнөх хэсэгрүү буцах
+            if (navStack.length > 0) {
+                const prev = navStack.pop();
+                document.getElementById('ucPurchaseView').classList.toggle('hidden', prev.ucPurchaseHidden);
+                document.getElementById('mainGamesView').classList.toggle('hidden', prev.mainGamesHidden);
+                document.getElementById('heroContainer').classList.toggle('hidden', prev.heroHidden);
+                document.getElementById('allGamesModal').classList.toggle('hidden', prev.allGamesHidden);
+                if (document.getElementById('purchaseTitle')) document.getElementById('purchaseTitle').innerText = prev.purchaseTitle;
+                document.getElementById('contactStep').classList.toggle('hidden', prev.contactHidden);
+                document.getElementById('paymentStep').classList.toggle('hidden', prev.paymentHidden);
+                document.getElementById('accountInfoStep').classList.toggle('hidden', prev.accountInfoHidden);
+                const sb = document.getElementById('stickyBar');
+                if (sb) sb.style.display = !prev.ucPurchaseHidden ? (prev.stickyDisplay || 'flex') : 'none';
+            }
+        }
+        window.openPubgUC = () => { document.getElementById('itemsGrid').className = 'grid grid-cols-2 gap-3 mb-4';
+        document.getElementById('packageStep').style.paddingTop = '64px';
+        document.getElementById('purchaseTitle').innerText = "PUBG MOBILE UC"; document.getElementById('accountInfoStep').classList.add('hidden'); document.getElementById('pNum').innerText = "1"; document.getElementById('cNum').innerText = "2"; document.getElementById('payNum').innerText = "3"; renderItems([
+                {amt:"60 UC", p:"4,500₮", isPubgUC:true},
+                {amt:"1800 UC", p:"79,900₮", isPubgUC:true},
+                {amt:"325 UC", p:"17,900₮", isPubgUC:true},
+                {amt:"3850 UC", p:"154,900₮", isPubgUC:true},
+                {amt:"660 UC", p:"34,900₮", isPubgUC:true},
+                {amt:"8100 UC", p:"299,900₮", isPubgUC:true}
+            ]); 
+            document.getElementById('contactStep').classList.remove('hidden');
+            document.getElementById('paymentStep').classList.remove('hidden');
+            commonOpen('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWPMRq0HdPbu0LZMBjANqz167ZE9oh9TMebtz5ebtAWs_K1_4VhLge0v1y&s=10'); }
+        window.openPubgAccount = () => {
+            document.getElementById('itemsGrid').className = 'grid grid-cols-2 gap-3 mb-4';
+            document.getElementById('purchaseTitle').innerText = "PUBG MOBILE — АККАУНТ АВАХ";
+            document.getElementById('accountInfoStep').classList.add('hidden');
+            document.getElementById('contactStep').classList.add('hidden');
+            document.getElementById('paymentStep').classList.add('hidden');
+           
+            document.getElementById('pNum').innerText = "1";
+            document.getElementById('cNum').innerText = "2";
+            document.getElementById('payNum').innerText = "3";
+            const accImgs = [
+                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiR1_9irqd-CWgk2iWxSuxLnJ__xtzPGZOt6deWA4cBg3quaEs2xqPS4PV&s=10",
+                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJIKsDp0_GR9PEJ88kLIGewyBi0s0ThtEA9Z-cPgMWEqHwopDU91Solbw&s=10",
+                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRXgnOqF-FszCMgSxeaGUz8BHBA9jMgIPTdu0E0AgQvwKM4RmMxuUtvsxS&s=10"
+            ];
+            const accList = [
+                {amt:"Bronze Акк", p:"15,000₮", rank:"Bronze III", imgs:accImgs},
+                {amt:"Silver Акк", p:"35,000₮", rank:"Silver II", imgs:accImgs},
+                {amt:"Gold Акк", p:"75,000₮", rank:"Gold I", imgs:accImgs},
+                {amt:"Platinum Акк", p:"150,000₮", rank:"Platinum II", imgs:accImgs},
+                {amt:"Diamond Акк", p:"250,000₮", rank:"Diamond I", imgs:accImgs},
+                {amt:"Ace Акк", p:"400,000₮", rank:"Ace", imgs:accImgs}
+            ];
+            const accImg = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJIKsDp0_GR9PEJ88kLIGewyBi0s0ThtEA9Z-cPgMWEqHwopDU91Solbw&s=10";
+            const svgs = [accImg, accImg, accImg, accImg, accImg, accImg];
+            renderItemsAcc(accList, svgs);
+            commonOpen('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWPMRq0HdPbu0LZMBjANqz167ZE9oh9TMebtz5ebtAWs_K1_4VhLge0v1y&s=10');
+        }
+        window.openPubgRent = () => {
+            document.getElementById('itemsGrid').className = 'grid grid-cols-2 gap-3 mb-4';
+            document.getElementById('purchaseTitle').innerText = "PUBG MOBILE — АККАУНТ ТҮРЭЭСЛЭХ";
+            document.getElementById('accountInfoStep').classList.add('hidden');
+            document.getElementById('contactStep').classList.add('hidden');
+            document.getElementById('paymentStep').classList.add('hidden');
+           
+            document.getElementById('pNum').innerText = "1";
+            document.getElementById('cNum').innerText = "2";
+            document.getElementById('payNum').innerText = "3";
+            renderItems([
+                {amt:"1 Өдөр", p:"5,000₮", img:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' rx='12' fill='%231e293b'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-size='28' font-weight='900' fill='%23f59e0b' font-family='Arial'%3E1%3C/text%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='13' font-weight='700' fill='%23fff' font-family='Arial'%3E&#1053;%c3%96%c3%96%3C/text%3E%3C/svg%3E"},
+                {amt:"3 Өдөр", p:"12,000₮", img:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' rx='12' fill='%231e293b'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-size='28' font-weight='900' fill='%23f59e0b' font-family='Arial'%3E3%3C/text%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='13' font-weight='700' fill='%23fff' font-family='Arial'%3E%c3%96%c3%96%c3%96%3C/text%3E%3C/svg%3E"},
+                {amt:"7 Өдөр", p:"25,000₮", img:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' rx='12' fill='%231e293b'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-size='28' font-weight='900' fill='%23f59e0b' font-family='Arial'%3E7%3C/text%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='13' font-weight='700' fill='%23fff' font-family='Arial'%3E%c3%96%c3%96%c3%96%3C/text%3E%3C/svg%3E"},
+                {amt:"14 Өдөр", p:"45,000₮", img:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' rx='12' fill='%231e293b'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-size='28' font-weight='900' fill='%2338bdf8' font-family='Arial'%3E14%3C/text%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='13' font-weight='700' fill='%23fff' font-family='Arial'%3E%c3%96%c3%96%c3%96%3C/text%3E%3C/svg%3E"},
+                {amt:"30 Өдөр", p:"80,000₮", img:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' rx='12' fill='%231e293b'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-size='28' font-weight='900' fill='%23a78bfa' font-family='Arial'%3E30%3C/text%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='13' font-weight='700' fill='%23fff' font-family='Arial'%3E%c3%96%c3%96%c3%96%3C/text%3E%3C/svg%3E"}
+            ]); commonOpen('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWPMRq0HdPbu0LZMBjANqz167ZE9oh9TMebtz5ebtAWs_K1_4VhLge0v1y&s=10');
+        }
+        window.openMlbbMenu = () => { 
+            document.getElementById('itemsGrid').className = 'grid grid-cols-2 gap-3 mb-4';
+            document.getElementById('packageStep').style.paddingTop = '0px';
+            document.getElementById('purchaseTitle').innerText = "Mobile Legends Diamonds"; document.getElementById('accountInfoStep').classList.remove('hidden'); document.getElementById('pNum').innerText = "2"; document.getElementById('cNum').innerText = "3"; document.getElementById('payNum').innerText = "4";
+            document.getElementById('contactStep').classList.remove('hidden');
+            document.getElementById('paymentStep').classList.remove('hidden');
+            document.getElementById('topIdInputs').innerHTML = `<div class="grid grid-cols-2 gap-3" id="mlIdBox"><div class="p-4 rounded-xl border transition-all text-left" id="uBox" style="background:linear-gradient(135deg,#111111,#131313);border-color:rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);"><label class="text-[9px] text-white/40 uppercase block mb-1 text-left">User ID</label><input type="text" id="mlUserId" placeholder="User ID" class="w-full bg-transparent outline-none font-bold text-sm"></div><div class="p-4 rounded-xl border transition-all text-left" id="zBox" style="background:linear-gradient(135deg,#111111,#131313);border-color:rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);"><label class="text-[9px] text-white/40 uppercase block mb-1 text-left">Zone ID</label><input type="text" id="mlZoneId" placeholder="Zone ID" class="w-full bg-transparent outline-none font-bold text-sm"></div></div>`;
+            renderItems([
+                {amt:"78+8 Diamonds", p:"4,500₮", img:"https://www.gameshop.mn/78.webp", isML:true},
+                {amt:"156+16 Diamonds", p:"79,900₮", img:"https://www.gameshop.mn/156.webp", isML:true},
+                {amt:"234+23 Diamonds", p:"17,900₮", img:"https://www.gameshop.mn/234.webp", isML:true},
+                {amt:"625+81 Diamonds", p:"154,900₮", img:"https://www.gameshop.mn/625.webp", isML:true},
+                {amt:"1860+335 Diamonds", p:"34,900₮", img:"https://www.gameshop.mn/1860.webp", isML:true},
+                {amt:"Weekly Pass Diamonds", p:"299,900₮", img:"https://www.gameshop.mn/3099.webp", isML:true}
+            ]); commonOpen('https://cdn.prod.website-files.com/65956e2711516206d2d1258f/675340a4cb3290b56976d155_mlbb%20skins.webp');
+            const bg = document.getElementById('ucPurchaseBg');
+            bg.style.backgroundSize = 'cover';
+            bg.style.backgroundPosition = 'center center';
+        }
+        window.handleFinalProceed = () => {
+            const isML = !document.getElementById('accountInfoStep').classList.contains('hidden');
+            if(isML && (!document.getElementById('mlUserId').value || !document.getElementById('mlZoneId').value)) { triggerToast('Мэдээллээ оруулна уу'); document.getElementById('mlIdBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+            if(!selectedPrice) { triggerToast('Багцаа сонгоно уу'); document.getElementById('packageStep').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+            if(!document.getElementById('contactEmail').value || !document.getElementById('contactPhone').value) { triggerToast('Мэдээллээ оруулна уу'); document.getElementById('contactStep').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+            const amt = document.getElementById('stickyAmt').innerText;
+            const price = document.getElementById('stickyPrice').innerText;
+            const email = document.getElementById('contactEmail').value;
+            document.getElementById('successDesc').innerHTML = amt + ' · ' + price + '<br>' + email + ' хаяг руу илгээгдлээ.';
+            document.getElementById('successModal').style.display = 'flex';
+        }
+        window.closeSuccessModal = () => {
+            document.getElementById('successModal').style.display = 'none';
+            selectedPrice = '';
+            document.getElementById('contactEmail').value = '';
+            document.getElementById('contactPhone').value = '';
+            backToMainMenu();
+        }
+
+        // ===== NAVIGATION STACK =====
+        const navStack = [];
+        
+        function getPageState() {
+            return {
+                ucPurchaseHidden: document.getElementById('ucPurchaseView').classList.contains('hidden'),
+                mainGamesHidden: document.getElementById('mainGamesView').classList.contains('hidden'),
+                heroHidden: document.getElementById('heroContainer').classList.contains('hidden'),
+                allGamesHidden: document.getElementById('allGamesModal').classList.contains('hidden'),
+                pubgSubHidden: document.getElementById('pubgSubMenu').classList.contains('hidden'),
+                stickyDisplay: (document.getElementById('stickyBar') ? document.getElementById('stickyBar').style.display : 'none'),
+                purchaseTitle: document.getElementById('purchaseTitle') ? document.getElementById('purchaseTitle').innerText : '',
+                contactHidden: document.getElementById('contactStep').classList.contains('hidden'),
+                paymentHidden: document.getElementById('paymentStep').classList.contains('hidden'),
+                accountInfoHidden: document.getElementById('accountInfoStep').classList.contains('hidden'),
+            };
+        }
+
+        function pushNav() {
+            navStack.push(getPageState());
+        }
+
+        window.backToMainMenu = () => {
+            if (navStack.length > 0) {
+                const prev = navStack.pop();
+                document.getElementById('ucPurchaseView').classList.toggle('hidden', prev.ucPurchaseHidden);
+                document.getElementById('mainGamesView').classList.toggle('hidden', prev.mainGamesHidden);
+                document.getElementById('heroContainer').classList.toggle('hidden', prev.heroHidden);
+                document.getElementById('allGamesModal').classList.toggle('hidden', prev.allGamesHidden);
+                document.getElementById('pubgSubMenu').classList.toggle('hidden', prev.pubgSubHidden);
+                if (document.getElementById('purchaseTitle')) document.getElementById('purchaseTitle').innerText = prev.purchaseTitle;
+                document.getElementById('contactStep').classList.toggle('hidden', prev.contactHidden);
+                document.getElementById('paymentStep').classList.toggle('hidden', prev.paymentHidden);
+                document.getElementById('accountInfoStep').classList.toggle('hidden', prev.accountInfoHidden);
+                const sb = document.getElementById('stickyBar');
+                if (sb) sb.style.display = !prev.ucPurchaseHidden ? (prev.stickyDisplay || 'flex') : 'none';
+            } else {
+                // Нүүр хэсэгт бүрэн буцах
+                const sb = document.getElementById('stickyBar');
+                if (sb) sb.style.display = 'none';
+                document.getElementById('ucPurchaseView').classList.add('hidden');
+                document.getElementById('mainGamesView').classList.remove('hidden');
+                document.getElementById('heroContainer').classList.remove('hidden');
+                document.getElementById('contactStep').classList.remove('hidden');
+                document.getElementById('paymentStep').classList.remove('hidden');
+            }
+        };
+        window.onclick = (e) => { if (!e.target.closest('#accDetailModal') && !e.target.closest('#profileMenu') && !e.target.closest('#profileBtn') && !e.target.closest('#agProfileBtn') && !e.target.closest('#authModal')) menu.classList.add('hidden'); };
+
+        // Add color pop effect on click for btn-press buttons
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.btn-press');
+            if (btn) {
+                btn.classList.remove('btn-popping');
+                void btn.offsetWidth; // reflow
+                btn.classList.add('btn-popping');
+                btn.addEventListener('animationend', () => btn.classList.remove('btn-popping'), {once:true});
+            }
+        });
+
+        window.showAllGames = () => {
+            pushNav();
+            document.getElementById('allGamesModal').classList.remove('hidden');
+        }
+        window.closeAllGames = () => {
+            document.getElementById('allGamesModal').classList.add('hidden');
+            if (navStack.length > 0) {
+                const prev = navStack.pop();
+                document.getElementById('ucPurchaseView').classList.toggle('hidden', prev.ucPurchaseHidden);
+                document.getElementById('mainGamesView').classList.toggle('hidden', prev.mainGamesHidden);
+                document.getElementById('heroContainer').classList.toggle('hidden', prev.heroHidden);
+                document.getElementById('pubgSubMenu').classList.toggle('hidden', prev.pubgSubHidden);
+            }
+        }
+    </script>
+
+    <!-- Account Detail Modal -->
+    <div id="accDetailModal" class="hidden" style="position:fixed;inset:0;z-index:10002;background:#08040f;flex-direction:column;overflow-y:auto;">
+        <!-- Sticky header -->
+        <div style="position:sticky;top:0;z-index:10;background:rgba(7,9,26,0.97);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.06);padding:12px 16px;display:flex;align-items:center;">
+            <button onclick="closeAccDetail()" style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.13);box-shadow:0 2px 10px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:white;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-chevron-left" style="font-size:12px;"></i></button>
+            <div style="flex:1;text-align:center;font-size:15px;font-weight:900;color:white;letter-spacing:0.3px;" id="accDetailTitle">Аккаунт</div>
+            <div style="width:38px;"></div>
+        </div>
+        <!-- 16:9 image slider — 5 slides -->
+        <div style="width:100%;position:relative;background:#0a0612;" id="accSliderWrap">
+            <div style="width:100%;padding-top:56.25%;position:relative;overflow:hidden;">
+                <div id="accSliderTrack" style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);">
+                    <div style="min-width:100%;height:100%;flex-shrink:0;background:#0a0612;"><img class="acc-slide" src="" style="width:100%;height:100%;object-fit:contain;display:block;"></div>
+                    <div style="min-width:100%;height:100%;flex-shrink:0;background:#0a0612;"><img class="acc-slide" src="" style="width:100%;height:100%;object-fit:contain;display:block;"></div>
+                    <div style="min-width:100%;height:100%;flex-shrink:0;background:#0a0612;"><img class="acc-slide" src="" style="width:100%;height:100%;object-fit:contain;display:block;"></div>
+                </div>
+            </div>
+            <!-- Dots шууд зургын доор -->
+            <div id="accDots" style="display:flex;gap:7px;align-items:center;justify-content:center;padding:7px 0 6px;background:#0a0612;">
+                <div class="acc-dot" style="width:8px;height:8px;border-radius:50%;background:white;opacity:1;transition:all 0.2s;"></div>
+                <div class="acc-dot" style="width:6px;height:6px;border-radius:50%;background:white;opacity:0.35;transition:all 0.2s;"></div>
+                <div class="acc-dot" style="width:6px;height:6px;border-radius:50%;background:white;opacity:0.35;transition:all 0.2s;"></div>
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <div style="height:1px;background:rgba(255,255,255,0.07);margin:16px 0 0;"></div>
+
+        <!-- Info rows -->
+        <div style="padding:0 20px 40px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:14px;color:rgba(255,255,255,0.45);">Account ID</span>
+                <span style="font-size:15px;font-weight:800;color:white;" id="accDetailId">51561693567</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:14px;color:rgba(255,255,255,0.45);">Collection Level</span>
+                <span style="font-size:15px;font-weight:800;color:white;" id="accDetailCollect">74</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:14px;color:rgba(255,255,255,0.45);">Account Level</span>
+                <span style="font-size:15px;font-weight:800;color:white;" id="accDetailLevel">82</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:14px;color:rgba(255,255,255,0.45);">Bind</span>
+                <span style="font-size:15px;font-weight:800;color:white;" id="accDetailBind">X, Gmail</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:14px;color:rgba(255,255,255,0.45)">Үнэ</span>
+                <span style="font-size:20px;font-weight:900;color:#f59e0b;" id="accDetailPrice">2,000,000₮</span>
+            </div>
+            <button onclick="closeAccDetail(); window.location.href='https://qpay.mn';" style="width:100%;margin-top:32px;background:linear-gradient(135deg,#f59e0b 0%,#f97316 100%);border:none;color:white;padding:18px;border-radius:16px;font-size:17px;font-weight:900;cursor:pointer;letter-spacing:0.5px;box-shadow:0 8px 24px rgba(249,115,22,0.35);">Худалдаж авах</button>
+
+        </div>
+    </div>
+
+</body>
+</html>
